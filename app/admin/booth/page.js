@@ -203,18 +203,19 @@ export default function BoothManagementPage() {
   };
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div className="admin-page-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+          <span className="page-kicker">Operasional</span>
+          <h1 className="page-title">
             Kelola Booth Penjualan
           </h1>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+          <p className="page-subtitle">
             Daftar titik gerai resmi dan lokasi operasional kasir Andini Pure Milk
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <div className="page-actions">
           <button
             onClick={loadData}
             className="btn btn-secondary"
@@ -229,7 +230,7 @@ export default function BoothManagementPage() {
             style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.9rem', fontSize: '0.8125rem', fontWeight: 600 }}
           >
             <IconPlus size={15} />
-            <span>TAMBAH BOOTH</span>
+            <span>Tambah Booth</span>
           </button>
         </div>
       </div>

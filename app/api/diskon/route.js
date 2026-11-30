@@ -124,8 +124,25 @@ export async function PUT(req) {
       return NextResponse.json({ error: rentang.error }, { status: 400 });
     }
 
+    // Validasi nilai terhadap data yang akan tersimpan (tipe/nilai lama dipakai bila tidak dikirim)
+    const pakaiSupabase = Boolean(await isSupabaseAvailable() && supabaseAdmin);
+    const sekarang = pakaiSupabase
+      ? (await supabaseAdmin.from('diskon').select('tipe, nilai').eq('id', id).maybeSingle()).data
+      : (db.diskon || []).find(d => d.id === id);
+    if (!sekarang) {
+      return NextResponse.json({ error: 'Diskon tidak ditemukan.' }, { status: 404 });
+    }
+    const tipeAkhir = tipe ?? sekarang.tipe;
+    const nilaiAkhir = nilai ?? Number(sekarang.nilai);
+    if (!(nilaiAkhir > 0)) {
+      return NextResponse.json({ error: 'Nilai diskon harus lebih dari 0.' }, { status: 400 });
+    }
+    if (tipeAkhir === 'persen' && nilaiAkhir > 100) {
+      return NextResponse.json({ error: 'Diskon persentase tidak boleh lebih dari 100%.' }, { status: 400 });
+    }
+
     // 1. Supabase
-    if (await isSupabaseAvailable() && supabaseAdmin) {
+    if (pakaiSupabase) {
       try {
         const updateData = {};
         if (nama !== undefined) updateData.nama = nama;

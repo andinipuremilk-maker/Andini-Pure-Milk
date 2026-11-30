@@ -126,11 +126,9 @@ export async function GET(req) {
         const todayMs = awalHariWib();
         const todayIso = new Date(todayMs).toISOString();
 
-        const today = new Date(todayMs);
-        // Awal Bulan Ini
-        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-        startOfMonth.setHours(0, 0, 0, 0);
-        const startOfMonthIso = startOfMonth.toISOString();
+        // Awal Bulan Ini (dihitung dalam WIB, bukan zona waktu server)
+        const wibHari = new Date(todayMs + WIB_MS);
+        const startOfMonthIso = new Date(Date.UTC(wibHari.getUTCFullYear(), wibHari.getUTCMonth(), 1) - WIB_MS).toISOString();
 
         // Data Mingguan (Senin - Minggu, WIB)
         const dayOfWeek = new Date(todayMs + WIB_MS).getUTCDay(); // 0 = Minggu
@@ -456,8 +454,9 @@ export async function GET(req) {
   if (type === 'dashboard') {
     const today = new Date(awalHariWib());
 
-    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    startOfMonth.setHours(0, 0, 0, 0);
+    // Awal bulan dihitung dalam WIB, bukan zona waktu server (Vercel = UTC)
+    const wibHari = new Date(today.getTime() + WIB_MS);
+    const startOfMonth = new Date(Date.UTC(wibHari.getUTCFullYear(), wibHari.getUTCMonth(), 1) - WIB_MS);
 
     const todaysTransactions = db.transaksi.filter(t => {
       const tDate = new Date(t.tanggal);

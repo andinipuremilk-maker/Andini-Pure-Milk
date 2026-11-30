@@ -123,36 +123,24 @@ export default function DashboardPage() {
   return (
     <div className="admin-page-container">
       {/* Header */}
-      <div style={{
-        marginBottom: '1.75rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1rem'
-      }}>
+      <div className="page-header">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-            <h1 style={{
-              fontSize: '1.375rem',
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.02em',
-              margin: 0
-            }}>
+          <span className="page-kicker">Ikhtisar</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <h1 className="page-title">
               Ringkasan Operasional
             </h1>
-            <span className="badge-chocolate" style={{ fontSize: '0.65rem' }}>
+            <span className="badge-chocolate" style={{ fontSize: '0.65rem', marginTop: '0.4rem' }}>
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--accent-primary)', display: 'inline-block' }} />
               <span>Live Analytics</span>
             </span>
           </div>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: 0 }}>
+          <p className="page-subtitle">
             Pantau arus omset penjualan dan tren transaksi kasir gerai Andini
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="page-actions">
           {/* Period Toggle Switcher - Equal Width & Clean */}
           <div style={{
             display: 'inline-grid',
@@ -331,7 +319,7 @@ export default function DashboardPage() {
                   whiteSpace: 'nowrap'
                 }}
               >
-                <span>🏫 SD (Kiko & Puding)</span>
+                <span>SD (Kiko & Puding)</span>
               </button>
 
               <button
@@ -358,7 +346,7 @@ export default function DashboardPage() {
                   whiteSpace: 'nowrap'
                 }}
               >
-                <span>🛍️ Oleh-Oleh (Pie)</span>
+                <span>Oleh-Oleh (Pie)</span>
               </button>
 
               <button
@@ -385,7 +373,7 @@ export default function DashboardPage() {
                   whiteSpace: 'nowrap'
                 }}
               >
-                <span>🥛 Booth (Susu)</span>
+                <span>Booth (Susu)</span>
               </button>
             </div>
           </div>

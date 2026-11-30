@@ -3,6 +3,10 @@ import { supabaseAdmin, isSupabaseConfigured, isSupabaseAvailable } from '../../
 import { db } from '../../../lib/db';
 import { hashPassword } from '../../../lib/password';
 
+// Role yang diakui sistem. Hanya 'admin' dan 'kasir' yang bisa login ke aplikasi;
+// role operasional lain tercatat sebagai data karyawan saja.
+const ROLE_VALID = ['admin', 'kasir', 'barista', 'staff', 'kurir'];
+
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const search = searchParams.get('search')?.toLowerCase() || '';
@@ -106,6 +110,10 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Nama, username, password, dan role wajib diisi.' }, { status: 400 });
     }
 
+    if (!ROLE_VALID.includes(role.trim().toLowerCase())) {
+      return NextResponse.json({ error: 'Role tidak valid.' }, { status: 400 });
+    }
+
     const cleanUsername = username.trim().toLowerCase();
 
     if (await isSupabaseAvailable() && supabaseAdmin) {
@@ -172,6 +180,10 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'ID Karyawan wajib disertakan.' }, { status: 400 });
     }
 
+    if (role && !ROLE_VALID.includes(role.trim().toLowerCase())) {
+      return NextResponse.json({ error: 'Role tidak valid.' }, { status: 400 });
+    }
+
     if (await isSupabaseAvailable() && supabaseAdmin) {
       const updatePayload = {};
       if (nama) updatePayload.nama = nama.trim();
@@ -179,7 +191,9 @@ export async function PUT(req) {
       if (shift !== undefined) updatePayload.shift = shift.trim() || 'Standar';
       if (password && password.trim() !== '') updatePayload.password = hashPassword(password.trim());
       if (is_active !== undefined) {
-        if (username === 'admin' && is_active === false) {
+        // Cek username akun TARGET (dari database), bukan dari body request
+        const { data: target } = await supabaseAdmin.from('users').select('username').eq('id', id).maybeSingle();
+        if ((target?.username === 'admin' || username === 'admin') && is_active === false) {
           return NextResponse.json({ error: 'Akun Admin Utama tidak boleh dinonaktifkan.' }, { status: 400 });
         }
         updatePayload.is_active = Boolean(is_active);

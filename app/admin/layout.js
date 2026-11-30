@@ -98,7 +98,7 @@ export default function AdminLayout({ children }) {
           </div>
           <div>
             <h2 style={{
-              fontSize: '0.875rem',
+              fontSize: '1rem',
               fontWeight: 700,
               color: 'var(--text-primary)',
               margin: 0,
@@ -108,9 +108,13 @@ export default function AdminLayout({ children }) {
             </h2>
             <span style={{
               fontSize: '0.6875rem',
-              color: 'var(--text-secondary)',
-              fontWeight: 500,
-              display: 'block'
+              color: 'var(--accent-caramel)',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              display: 'block',
+              whiteSpace: 'nowrap',
+              marginTop: '0.15rem'
             }}>
               Management Console
             </span>
@@ -142,6 +146,7 @@ export default function AdminLayout({ children }) {
       <nav style={{ flex: 1, padding: '0.75rem 0.65rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
         {/* Dashboard */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/dashboard' ? ' is-active' : ''}`}
           href="/admin/dashboard"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -208,6 +213,7 @@ export default function AdminLayout({ children }) {
               gap: '2px'
             }}>
               <Link
+                className={`admin-nav-link${isPemasukanActive ? ' is-sub-active' : ''}`}
                 href="/admin/transaksi/pemasukan"
                 onClick={() => setMobileMenuOpen(false)}
                 style={{
@@ -227,6 +233,7 @@ export default function AdminLayout({ children }) {
               </Link>
 
               <Link
+                className={`admin-nav-link${isPengeluaranActive ? ' is-sub-active' : ''}`}
                 href="/admin/transaksi/pengeluaran"
                 onClick={() => setMobileMenuOpen(false)}
                 style={{
@@ -250,6 +257,7 @@ export default function AdminLayout({ children }) {
 
         {/* Produk & Stok */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/produk' ? ' is-active' : ''}`}
           href="/admin/produk"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -271,6 +279,7 @@ export default function AdminLayout({ children }) {
 
         {/* Diskon & Promo */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/diskon' ? ' is-active' : ''}`}
           href="/admin/diskon"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -292,6 +301,7 @@ export default function AdminLayout({ children }) {
 
         {/* Kelola Booth */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/booth' ? ' is-active' : ''}`}
           href="/admin/booth"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -313,6 +323,7 @@ export default function AdminLayout({ children }) {
 
         {/* Karyawan */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/karyawan' ? ' is-active' : ''}`}
           href="/admin/karyawan"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -334,6 +345,7 @@ export default function AdminLayout({ children }) {
 
         {/* Laporan */}
         <Link
+          className={`admin-nav-link${pathname === '/admin/laporan' ? ' is-active' : ''}`}
           href="/admin/laporan"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -365,6 +377,7 @@ export default function AdminLayout({ children }) {
       }}>
         {/* Shortcut to POS Kasir */}
         <Link
+          className="admin-kasir-shortcut"
           href="/kasir"
           onClick={() => setMobileMenuOpen(false)}
           style={{
@@ -485,7 +498,9 @@ export default function AdminLayout({ children }) {
               {pathname === '/admin/dashboard' ? 'Dashboard' : 
                pathname === '/admin/produk' ? 'Produk & Stok' : 
                pathname === '/admin/karyawan' ? 'Manajemen Akun' : 
-               pathname === '/admin/laporan' ? 'Laporan Keuangan' : 
+               pathname === '/admin/laporan' ? 'Laporan Keuangan' :
+               pathname === '/admin/diskon' ? 'Diskon & Promo' :
+               pathname === '/admin/booth' ? 'Kelola Booth' :
                pathname.includes('pemasukan') ? 'Transaksi Pemasukan' : 
                pathname.includes('pengeluaran') ? 'Transaksi Pengeluaran' : 'Admin'}
             </span>

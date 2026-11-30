@@ -202,16 +202,17 @@ export default function KaryawanPage() {
   return (
     <div className="admin-page-container">
       {/* Header Section */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+          <span className="page-kicker">Tim & Akses</span>
+          <h1 className="page-title">
             Manajemen Karyawan
           </h1>
-          <p style={{ color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', fontSize: '0.75rem' }}>
+          <p className="page-subtitle">
             Kelola data staf, hak akses peran, dan jadwal shift tim Andini Pure Milk
           </p>
         </div>
-        <button 
+        <button
           type="button"
           onClick={openAddModal} 
           className="btn-primary" 

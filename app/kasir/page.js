@@ -1296,9 +1296,9 @@ export default function KasirPage() {
         {/* Right Side: Order Summary Cart */}
         <section
           className={`kasir-cart-section ${mobileTab === 'cart' ? 'active-mobile' : ''}`}
-          style={{ width: '380px', minWidth: '320px', maxWidth: '420px', flexShrink: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--surface-panel)', borderLeft: '1px solid var(--border-subtle)' }}
+          style={{ width: '380px', minWidth: '320px', maxWidth: '420px', flexShrink: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--surface-panel-strong)', backdropFilter: 'var(--glass-blur)', WebkitBackdropFilter: 'var(--glass-blur)', borderLeft: '1px solid var(--border-subtle)', boxShadow: 'inset 1px 0 0 var(--glass-border)' }}
         >
-          <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ padding: '0.95rem 1.25rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <button
                 onClick={() => setMobileTab('menu')}
@@ -1307,9 +1307,12 @@ export default function KasirPage() {
               >
                 &larr; Menu
               </button>
-              <h2 style={{ fontSize: '0.875rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+              <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                 Pesanan Berjalan
               </h2>
+              {totalQty > 0 && (
+                <span className="badge-chocolate" style={{ fontSize: '0.6875rem' }}>{totalQty} item</span>
+              )}
             </div>
 
             {order.length > 0 && (
@@ -1467,7 +1470,7 @@ export default function KasirPage() {
                       cursor: 'pointer'
                     }}
                   >
-                    <option value="">🏷️ Gunakan Promo / Diskon...</option>
+                    <option value="">Gunakan Promo / Diskon...</option>
                     {diskonList.map(d => (
                       <option key={d.id} value={d.id}>
                         {d.nama} ({d.tipe === 'persen' ? `${d.nilai}%` : `Rp ${Number(d.nilai).toLocaleString('id-ID')}`})
@@ -1569,7 +1572,12 @@ export default function KasirPage() {
             flex: 1;
           }
           .kasir-header-actions {
-            display: contents !important;
+            display: flex !important;
+            flex: 1 1 100%;
+            width: 100%;
+            gap: 0.35rem !important;
+            flex-wrap: wrap !important;
+            align-items: center;
           }
           .kasir-btn-label,
           .kasir-user-badge {
@@ -1582,7 +1590,10 @@ export default function KasirPage() {
           }
           .kasir-booth-select {
             order: 10;
-            flex: 1 1 100%;
+            flex: 0 0 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box;
             padding: 0.2rem 0.55rem !important;
           }
           .kasir-booth-select select {

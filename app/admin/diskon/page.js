@@ -322,7 +322,7 @@ export default function DiskonManagementPage() {
   if (!mounted) return null;
 
   return (
-    <div style={{ padding: '1.25rem', maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div className="admin-page-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
       {/* Toast Notification */}
       {toastMessage && (
@@ -349,31 +349,18 @@ export default function DiskonManagementPage() {
       )}
 
       {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '28px',
-              height: '28px',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--accent-subtle)',
-              color: 'var(--accent-primary)'
-            }}>
-              <IconTag size={16} />
-            </span>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              Diskon & Promo Penjualan
-            </h1>
-          </div>
-          <p style={{ margin: 0, fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>
+          <span className="page-kicker">Promosi</span>
+          <h1 className="page-title">
+            Diskon & Promo Penjualan
+          </h1>
+          <p className="page-subtitle">
             Hanya Admin yang dapat membuat dan mengatur diskon. Kasir hanya dapat memilih promo yang aktif.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div className="page-actions">
           <button
             type="button"
             onClick={() => router.push('/kasir')}

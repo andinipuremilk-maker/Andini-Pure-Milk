@@ -277,12 +277,13 @@ export default function ProdukPage() {
     <div className="admin-page-container">
       
       {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>Katalog Produk</h1>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Kelola master produk, harga, persediaan stok, dan kategori</p>
+          <span className="page-kicker">Inventori</span>
+          <h1 className="page-title">Katalog Produk</h1>
+          <p className="page-subtitle">Kelola master produk, harga, persediaan stok, dan kategori</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="page-actions">
           <button 
             type="button"
             className="btn-secondary" 

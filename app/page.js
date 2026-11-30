@@ -45,12 +45,23 @@ export default function LandingPage() {
         border: '1px solid var(--border-subtle)',
         borderRadius: 'var(--radius-xl)',
         padding: '2.5rem 2rem',
-        boxShadow: 'var(--shadow-sm)',
+        boxShadow: 'var(--shadow-lg)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        textAlign: 'center'
+        textAlign: 'center',
+        position: 'relative',
+        overflow: 'hidden'
       }}>
+        {/* Garis aksen caramel di tepi atas kartu */}
+        <div aria-hidden="true" style={{
+          position: 'absolute',
+          top: 0,
+          left: '15%',
+          right: '15%',
+          height: '2px',
+          background: 'linear-gradient(90deg, transparent, var(--accent-caramel), transparent)'
+        }} />
         {/* Emblem */}
         <div style={{
           width: '48px',
@@ -69,15 +80,7 @@ export default function LandingPage() {
 
         {/* Title & Tagline */}
         <div style={{ marginBottom: '2rem' }}>
-          <span style={{
-            fontSize: '0.6875rem',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: 'var(--text-secondary)',
-            display: 'block',
-            marginBottom: '0.25rem'
-          }}>
+          <span className="page-kicker" style={{ marginBottom: '0.6rem', justifyContent: 'center' }}>
             Point of Sale & Inventory
           </span>
           <h1 style={{
@@ -193,7 +196,7 @@ export default function LandingPage() {
       }}>
         <span>Andini Pure Milk POS</span>
         <span>&bull;</span>
-        <span>Sistem Operasional Terintegrasi</span>
+        <span>Kasir &amp; Backoffice</span>
       </div>
     </div>
   );

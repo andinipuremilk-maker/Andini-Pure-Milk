@@ -434,10 +434,11 @@ export default function PemasukanPage() {
 
   return (
     <div className="admin-page-container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>Transaksi Pemasukan</h1>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>Riwayat transaksi penjualan gerai, ritel, dan mitra konsinyasi</p>
+          <span className="page-kicker">Transaksi</span>
+          <h1 className="page-title">Transaksi Pemasukan</h1>
+          <p className="page-subtitle">Riwayat transaksi penjualan gerai, ritel, dan mitra konsinyasi</p>
         </div>
         <button 
           type="button"
@@ -618,14 +619,14 @@ export default function PemasukanPage() {
         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Memuat riwayat transaksi...</div>
       ) : (
         <div className="table-wrapper">
-          <table style={{ width: '100%', minWidth: '820px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8125rem' }}>
+          <table style={{ width: '100%', minWidth: '1040px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8125rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'var(--surface-sunken)' }}>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>NO. TRANSAKSI</th>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>WAKTU</th>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>KASIR</th>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>MITRA / PELANGGAN</th>
-                <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>RINGKASAN ITEM</th>
+                <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', minWidth: '280px' }}>RINGKASAN ITEM</th>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', textAlign: 'right', whiteSpace: 'nowrap' }}>TOTAL SETOR</th>
                 <th style={{ padding: '0.65rem 0.85rem', fontWeight: 600, fontSize: '0.6875rem', letterSpacing: '0.04em', color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap' }}>AKSI</th>
               </tr>
@@ -803,7 +804,7 @@ export default function PemasukanPage() {
                     fontWeight: 800, 
                     padding: '0.1rem 0.4rem', 
                     borderRadius: '3px',
-                    backgroundColor: selectedTx.status === 'pending' ? '#fef3c7' : '#dcfce7',
+                    backgroundColor: selectedTx.status === 'pending' ? 'var(--status-warning-bg)' : '#dcfce7',
                     color: selectedTx.status === 'pending' ? '#b45309' : '#15803d'
                   }}>
                     {selectedTx.status === 'pending' ? (<><IconAlertCircle className="inline-block" size={16}/> PENDING</>) : (<><IconCheck className="inline-block" size={16}/> SELESAI</>)}
@@ -850,15 +851,15 @@ export default function PemasukanPage() {
             <div style={{ 
               marginBottom: '1.25rem', 
               padding: '0.85rem 1rem', 
-              backgroundColor: '#eff6ff', 
-              border: '1.5px solid #bfdbfe', 
-              borderRadius: '6px' 
+              backgroundColor: 'var(--accent-subtle)',
+              border: '1px solid var(--accent-border)',
+              borderRadius: 'var(--radius-md)'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-primary)' }}>
                   <IconCalendar className="inline-block mr-1" size={16}/> UBAH WAKTU & TANGGAL TRANSAKSI
                 </label>
-                <span style={{ fontSize: '0.7rem', color: '#3b82f6' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                   Waktu Saat Ini: {new Date(selectedTx.tanggal).toLocaleString('id-ID')}
                 </span>
               </div>
@@ -869,7 +870,7 @@ export default function PemasukanPage() {
                   className="input-field"
                   value={editDateInput}
                   onChange={e => setEditDateInput(e.target.value)}
-                  style={{ flex: 1, padding: '0.45rem 0.65rem', fontSize: '0.8125rem', backgroundColor: '#ffffff' }}
+                  style={{ flex: 1, padding: '0.45rem 0.65rem', fontSize: '0.8125rem', backgroundColor: 'var(--surface-panel)' }}
                 />
                 <button 
                   type="button" 
@@ -881,8 +882,8 @@ export default function PemasukanPage() {
                     fontSize: '0.75rem', 
                     fontWeight: 800, 
                     whiteSpace: 'nowrap',
-                    backgroundColor: '#2563eb',
-                    borderColor: '#2563eb'
+                    backgroundColor: 'var(--accent-primary)',
+                    borderColor: 'var(--accent-primary)'
                   }}
                 >
                   {savingDate ? 'MENYIMPAN...' : 'SIMPAN TANGGAL'}
@@ -890,7 +891,7 @@ export default function PemasukanPage() {
               </div>
 
               {saveDateSuccess && (
-                <div style={{ marginTop: '0.4rem', fontSize: '0.75rem', color: '#16a34a', fontWeight: 800 }}>
+                <div style={{ marginTop: '0.4rem', fontSize: '0.75rem', color: 'var(--status-success)', fontWeight: 800 }}>
                   <IconCheck className="inline-block mr-1" size={16}/> Tanggal transaksi berhasil diperbarui dan tersimpan ke sistem!
                 </div>
               )}
@@ -1007,7 +1008,7 @@ export default function PemasukanPage() {
                       setSelectedTx(null);
                     }}
                     className="btn-chocolate"
-                    style={{ padding: '0.65rem 1.25rem', backgroundColor: '#d97706', borderColor: '#d97706', fontWeight: 800 }}
+                    style={{ padding: '0.65rem 1.25rem', backgroundColor: 'var(--accent-caramel)', borderColor: 'var(--accent-caramel)', fontWeight: 800 }}
                   >
                     <IconEdit className="inline-block mr-1" size={16}/> SELESAIKAN TRANSAKSI INI
                   </button>
@@ -1377,7 +1378,7 @@ export default function PemasukanPage() {
                           <td style={{ padding: '0.65rem 0.85rem' }}>
                             <span style={{ fontWeight: 800, color: 'var(--color-text-primary)' }}>{s.nama}</span>
                             {isDefault && (
-                              <span style={{ marginLeft: '0.5rem', fontSize: '0.65rem', backgroundColor: '#e0e7ff', color: '#3730a3', padding: '0.15rem 0.4rem', borderRadius: '3px', fontWeight: 800 }}>
+                              <span style={{ marginLeft: '0.5rem', fontSize: '0.65rem', backgroundColor: 'rgba(99, 102, 241, 0.12)', color: '#3730a3', padding: '0.15rem 0.4rem', borderRadius: '3px', fontWeight: 800 }}>
                                 DEFAULT
                               </span>
                             )}
@@ -1491,7 +1492,7 @@ export default function PemasukanPage() {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                 <span style={{ color: 'var(--color-text-secondary)' }}>No. Transaksi:</span>
-                <span style={{ fontFamily: 'monospace', fontWeight: 800, backgroundColor: '#ffffff', padding: '0.1rem 0.4rem', borderRadius: '3px', border: '1px solid var(--color-border)' }}>
+                <span style={{ fontFamily: 'monospace', fontWeight: 800, backgroundColor: 'var(--surface-panel)', padding: '0.1rem 0.4rem', borderRadius: '3px', border: '1px solid var(--color-border)' }}>
                   {deleteConfirmTx.no_transaksi || deleteConfirmTx.id}
                 </span>
               </div>

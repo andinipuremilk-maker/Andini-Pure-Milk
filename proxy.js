@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from './lib/session';
+import { supabaseAdmin, isSupabaseAvailable } from './lib/supabase';
+import { db, isLocalDbEnabled } from './lib/db';
 
 // ============================================================================
 // Kebijakan akses API
@@ -31,9 +33,36 @@ function isAllowed(level, session) {
   return session.role === 'admin';
 }
 
+/**
+ * Memastikan akun di sesi masih aktif dan memakai role terbaru dari database.
+ * Sesi yang akunnya sudah dinonaktifkan atau role-nya diubah langsung tidak berlaku.
+ * Bila database tidak bisa dihubungi, sesi ditolak (fail closed).
+ */
+async function sesiMasihBerlaku(session) {
+  if (!session) return null;
+  try {
+    if (await isSupabaseAvailable() && supabaseAdmin) {
+      const { data, error } = await supabaseAdmin
+        .from('users')
+        .select('role, is_active')
+        .eq('id', session.id)
+        .maybeSingle();
+      if (error || !data || data.is_active === false) return null;
+      return { ...session, role: data.role };
+    }
+    if (!isLocalDbEnabled) return null;
+    const user = (db.users || []).find(u => u.id === session.id);
+    if (!user || user.is_active === false) return null;
+    return { ...session, role: user.role };
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
-  const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const token = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const session = await sesiMasihBerlaku(token);
 
   // ---------------------------- API ----------------------------
   if (pathname.startsWith('/api/')) {

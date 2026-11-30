@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured } from '../../../lib/supabase';
 import { db } from '../../../lib/db';
+import { hashPassword } from '../../../lib/password';
 
 // Seed MENGHAPUS seluruh transaksi lalu mengisi data contoh.
 // Hanya boleh lewat POST oleh admin (dicek di proxy.js), dan di produksi
@@ -165,8 +166,9 @@ async function handleSeed(req) {
     // =========================================================================
     if (isSupabaseConfigured() && supabaseAdmin) {
       // A. USERS
+      // Password di-hash (scrypt) sebelum disimpan; jangan pernah menyimpan password polos
       for (const u of dummyUsers) {
-        await supabaseAdmin.from('users').upsert(u, { onConflict: 'username' });
+        await supabaseAdmin.from('users').upsert({ ...u, password: hashPassword(u.password) }, { onConflict: 'username' });
       }
       const { data: dbUsers } = await supabaseAdmin.from('users').select('id, username, nama');
       summary.users = dbUsers?.length || 0;

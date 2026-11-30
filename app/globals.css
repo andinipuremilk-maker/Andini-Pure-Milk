@@ -1,72 +1,85 @@
-:root {
-  /* Surface & Canvas (Warm Artisan Neutral) */
-  --surface-canvas: #fbf9f6;
-  --surface-panel: #ffffff;
-  --surface-subtle: #f5f0e9;
-  --surface-muted: #ede6dc;
+/* ============================================================================
+   Andini Pure Milk — "Glass Dairy" design system
+   Konsep: kanvas krem hangat dengan cahaya lembut di belakang, lalu permukaan
+   kaca (frosted glass) berwarna putih transparan di atasnya. Warna brand tetap
+   espresso & caramel sesuai CLAUDE.md.
+   ========================================================================== */
 
-  /* Text Hierarchy */
-  --text-primary: #1c1917;
-  --text-secondary: #78716c;
-  --text-tertiary: #a8a29e;
+:root {
+  /* Tipografi: serif hangat untuk judul, sans bersih untuk isi */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+
+  /* Kanvas & permukaan kaca */
+  --surface-canvas: #f7f1e8;
+  --surface-panel: rgba(255, 253, 249, 0.62);
+  --surface-panel-strong: rgba(255, 253, 249, 0.84);
+  --surface-subtle: rgba(255, 253, 249, 0.4);
+  --surface-muted: rgba(84, 42, 22, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-edge: rgba(84, 42, 22, 0.08);
+  --glass-blur: blur(24px) saturate(170%);
+
+  /* Teks */
+  --text-primary: #1f1712;
+  --text-secondary: #6f635b;
+  --text-tertiary: #9c9088;
   --text-inverse: #ffffff;
 
-  /* Borders & Dividers */
-  --border-subtle: #eae4dc;
-  --border-strong: #d5cdbf;
+  /* Garis */
+  --border-subtle: rgba(84, 42, 22, 0.10);
+  --border-strong: rgba(84, 42, 22, 0.22);
   --border-focus: #542a16;
 
-  /* Primary Brand: Espresso Terracotta */
+  /* Brand: espresso & caramel */
   --accent-primary: #542a16;
   --accent-hover: #3d1c0e;
   --accent-active: #2b1309;
-  --accent-subtle: #f7f1eb;
-  --accent-border: #e3d2c3;
+  --accent-subtle: rgba(140, 74, 38, 0.10);
+  --accent-border: rgba(140, 74, 38, 0.28);
   --accent-caramel: #8c4a26;
   --terracotta: #8c4a26;
 
-  /* Semantics: Sukses, Pending/Peringatan, Error */
-  --status-success: #166534;
-  --status-success-bg: #f0fdf4;
-  --status-success-border: #bbf7d0;
+  /* Status */
+  --status-success: #17653a;
+  --status-success-bg: rgba(34, 197, 94, 0.10);
+  --status-success-border: rgba(34, 197, 94, 0.28);
+  --status-warning: #8a4b0b;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-border: rgba(245, 158, 11, 0.30);
+  --status-danger: #9b1c1c;
+  --status-danger-bg: rgba(239, 68, 68, 0.09);
+  --status-danger-border: rgba(239, 68, 68, 0.26);
 
-  --status-warning: #92400e;
-  --status-warning-bg: #fef3c7;
-  --status-warning-border: #fde68a;
-
-  --status-danger: #991b1b;
-  --status-danger-bg: #fef2f2;
-  --status-danger-border: #fecaca;
-
-  /* Backward Compatibility Variables */
+  /* Kompatibilitas variabel lama */
   --color-bg-light: #ffffff;
-  --color-bg-dark: #fbf9f6;
-  --color-text-primary: #1c1917;
-  --color-text-secondary: #78716c;
-  --color-border: #eae4dc;
-  --color-error: #991b1b;
-  --color-error-bg: #fef2f2;
+  --color-bg-dark: #f6f1ea;
+  --color-text-primary: #1f1712;
+  --color-text-secondary: #6f635b;
+  --color-border: rgba(84, 42, 22, 0.10);
+  --color-error: #9b1c1c;
+  --color-error-bg: rgba(239, 68, 68, 0.09);
   --color-chocolate: #542a16;
   --color-chocolate-dark: #3d1c0e;
   --color-chocolate-hover: #421f0f;
-  --color-chocolate-light: #f7f1eb;
-  --color-chocolate-border: #e3d2c3;
+  --color-chocolate-light: rgba(140, 74, 38, 0.10);
+  --color-chocolate-border: rgba(140, 74, 38, 0.28);
   --color-caramel: #8c4a26;
-  --color-caramel-light: #faf5ee;
+  --color-caramel-light: rgba(140, 74, 38, 0.06);
 
-  /* Radius Tokens */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
   --radius-full: 9999px;
 
-  /* Shadow Tokens */
-  --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.04);
-  --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06), 0 1px 2px rgba(28, 25, 23, 0.03);
-  --shadow-md: 0 4px 6px -1px rgba(28, 25, 23, 0.07), 0 2px 4px -2px rgba(28, 25, 23, 0.04);
-  --shadow-lg: 0 10px 20px -3px rgba(28, 25, 23, 0.1), 0 4px 6px -4px rgba(28, 25, 23, 0.04);
+  /* Bayangan: lembut dan berlapis, tanpa efek tebal */
+  --shadow-xs: 0 1px 2px rgba(45, 24, 12, 0.06);
+  --shadow-sm: 0 2px 8px rgba(45, 24, 12, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-md: 0 10px 30px -12px rgba(45, 24, 12, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-lg: 0 24px 60px -20px rgba(45, 24, 12, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 * {
@@ -79,16 +92,122 @@ html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  background-color: var(--surface-canvas);
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Plus Jakarta Sans", Inter, Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.5;
+  background-color: var(--surface-canvas);
 }
 
-/* Number display with tabular alignment */
+/* Latar belakang: krem hangat dengan cahaya espresso & caramel yang lembut.
+   Cahaya ini yang membuat efek kaca terlihat. */
+body {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(214, 170, 130, 0.45) 0, transparent 38%),
+    radial-gradient(circle at 92% 14%, rgba(140, 74, 38, 0.22) 0, transparent 34%),
+    radial-gradient(circle at 60% 96%, rgba(84, 42, 22, 0.16) 0, transparent 40%),
+    linear-gradient(180deg, #f8f3ec 0%, #efe6da 100%);
+  background-attachment: fixed;
+}
+
+/* Judul memakai serif display; angka dan ukuran di inline style tetap dipertahankan */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+/* Aksen garis tipis di atas judul halaman */
+.page-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-caramel);
+}
+
+.page-kicker::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* ---------------------------------------------------------------------------
+   Header halaman admin (pola seragam: kicker, judul, deskripsi, aksi)
+   --------------------------------------------------------------------------- */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0.4rem 0 0 0;
+  color: var(--text-primary);
+}
+
+.page-subtitle {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 0.35rem 0 0 0;
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    align-items: flex-start;
+    margin-bottom: 1.1rem;
+    padding-bottom: 1rem;
+  }
+  .page-title {
+    font-size: 1.375rem;
+  }
+  .page-actions {
+    width: 100%;
+  }
+  .page-actions > button,
+  .page-actions > a {
+    flex: 1 1 auto;
+  }
+  /* Tombol ikon saja (tanpa label) tetap ringkas */
+  .page-actions > button:not(:has(span)) {
+    flex: 0 0 auto;
+  }
+}
+
+::selection {
+  background: rgba(140, 74, 38, 0.22);
+}
+
 .tabular,
 .numeric {
   font-variant-numeric: tabular-nums;
@@ -114,34 +233,77 @@ button {
   color: inherit;
 }
 
-/* Primary Button */
+/* ---------------------------------------------------------------------------
+   Permukaan kaca (utility)
+   --------------------------------------------------------------------------- */
+.glass,
+.card,
+.panel,
+.modal-content,
+.table-responsive,
+.table-wrapper {
+  background-color: var(--surface-panel);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm), 0 0 0 1px var(--glass-edge) inset;
+}
+
+/* Elemen dengan background permukaan inline juga ikut dibuat berkaca */
+[style*="var(--surface-panel)"] {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+[style*="var(--surface-canvas)"] {
+  background-color: transparent !important;
+}
+
+.card,
+.panel {
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Tombol
+   --------------------------------------------------------------------------- */
 .btn-primary,
 .btn-chocolate {
   background-color: var(--accent-primary);
   color: var(--text-inverse);
-  padding: 0.55rem 1rem;
+  padding: 0.6rem 1.05rem;
   border-radius: var(--radius-md);
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.1px;
-  border: 1px solid transparent;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   white-space: nowrap;
-  transition: background-color 0.15s ease, transform 0.05s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: var(--shadow-xs);
+  transition: background-color 0.18s ease, transform 0.08s ease, box-shadow 0.18s ease;
+  box-shadow: 0 6px 16px -8px rgba(84, 42, 22, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .btn-primary:hover,
 .btn-chocolate:hover {
   background-color: var(--accent-hover);
+  box-shadow: 0 10px 22px -10px rgba(84, 42, 22, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .btn-primary:active,
 .btn-chocolate:active {
-  transform: translateY(1px);
+  transform: scale(0.985);
+}
+
+.btn-primary:focus-visible,
+.btn-chocolate:focus-visible,
+.btn-secondary:focus-visible,
+.btn-danger:focus-visible {
+  outline: 2px solid var(--accent-caramel);
+  outline-offset: 2px;
 }
 
 .btn-primary:disabled,
@@ -152,13 +314,12 @@ button {
   box-shadow: none;
 }
 
-/* Secondary Button */
 .btn-secondary {
-  background-color: var(--surface-panel);
+  background-color: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
-  padding: 0.55rem 1rem;
+  padding: 0.6rem 1.05rem;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--glass-border);
   font-size: 0.8125rem;
   font-weight: 600;
   display: inline-flex;
@@ -166,17 +327,19 @@ button {
   justify-content: center;
   gap: 0.45rem;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  box-shadow: var(--shadow-xs);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .btn-secondary:hover {
-  background-color: var(--surface-subtle);
+  background-color: rgba(255, 255, 255, 0.82);
   border-color: var(--border-strong);
 }
 
 .btn-secondary:active {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 
 .btn-secondary:disabled {
@@ -184,11 +347,10 @@ button {
   cursor: not-allowed;
 }
 
-/* Danger Button */
 .btn-danger {
   background-color: var(--status-danger-bg);
   color: var(--status-danger);
-  padding: 0.55rem 1rem;
+  padding: 0.6rem 1.05rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--status-danger-border);
   font-size: 0.8125rem;
@@ -198,16 +360,18 @@ button {
   justify-content: center;
   gap: 0.45rem;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .btn-danger:hover {
-  background-color: #fee2e2;
-  border-color: #fca5a5;
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.40);
 }
 
 .btn-danger:active {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 
 .btn-danger:disabled {
@@ -215,17 +379,20 @@ button {
   cursor: not-allowed;
 }
 
-/* Form Inputs & Selects */
+/* ---------------------------------------------------------------------------
+   Input
+   --------------------------------------------------------------------------- */
 .input-field,
 select.input-field {
   width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--border-subtle);
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(84, 42, 22, 0.14);
   border-radius: var(--radius-md);
   font-size: 0.875rem;
-  background-color: var(--surface-panel);
+  background-color: rgba(255, 255, 255, 0.62);
   color: var(--text-primary);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  box-shadow: inset 0 1px 2px rgba(45, 24, 12, 0.05);
 }
 
 .input-field::placeholder {
@@ -234,97 +401,74 @@ select.input-field {
 
 .input-field:focus {
   outline: none;
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(84, 42, 22, 0.08);
+  background-color: rgba(255, 255, 255, 0.9);
+  border-color: var(--accent-caramel);
+  box-shadow: 0 0 0 3px rgba(140, 74, 38, 0.16);
 }
 
 .input-field:disabled {
-  background-color: var(--surface-subtle);
+  background-color: rgba(255, 255, 255, 0.3);
   cursor: not-allowed;
   color: var(--text-tertiary);
 }
 
-/* Card & Panels */
-.card,
-.panel {
-  background-color: var(--surface-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-xs);
-}
-
-/* Status Badges */
-.badge-chocolate {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-full);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  background-color: var(--accent-subtle);
-  color: var(--accent-primary);
-  border: 1px solid var(--accent-border);
-}
-
-.badge-success {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-full);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  background-color: var(--status-success-bg);
-  color: var(--status-success);
-  border: 1px solid var(--status-success-border);
-}
-
-.badge-warning {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-full);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  background-color: var(--status-warning-bg);
-  color: var(--status-warning);
-  border: 1px solid var(--status-warning-border);
-}
-
-.badge-danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-full);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  background-color: var(--status-danger-bg);
-  color: var(--status-danger);
-  border: 1px solid var(--status-danger-border);
-}
-
+/* ---------------------------------------------------------------------------
+   Badge status
+   --------------------------------------------------------------------------- */
+.badge-chocolate,
+.badge-success,
+.badge-warning,
+.badge-danger,
 .badge-neutral {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
+  padding: 0.18rem 0.6rem;
   border-radius: var(--radius-full);
   font-size: 0.6875rem;
   font-weight: 600;
-  background-color: var(--surface-subtle);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid transparent;
 }
 
-/* Modals */
+.badge-chocolate {
+  background-color: var(--accent-subtle);
+  color: var(--accent-primary);
+  border-color: var(--accent-border);
+}
+
+.badge-success {
+  background-color: var(--status-success-bg);
+  color: var(--status-success);
+  border-color: var(--status-success-border);
+}
+
+.badge-warning {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-color: var(--status-warning-border);
+}
+
+.badge-danger {
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: var(--status-danger-border);
+}
+
+.badge-neutral {
+  background-color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+/* ---------------------------------------------------------------------------
+   Modal (bottom sheet di HP)
+   --------------------------------------------------------------------------- */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(28, 25, 23, 0.45);
+  background-color: rgba(31, 23, 18, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -333,10 +477,9 @@ select.input-field {
 }
 
 .modal-content {
-  background-color: var(--surface-panel);
+  background-color: var(--surface-panel-strong);
   padding: 1.5rem;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-subtle);
   width: 100%;
   max-width: 520px;
   max-height: 90vh;
@@ -344,31 +487,66 @@ select.input-field {
   box-shadow: var(--shadow-lg);
 }
 
-@media (max-width: 640px) {
-  .modal-content {
-    padding: 1.15rem;
-    max-height: 94vh;
-  }
+/* ---------------------------------------------------------------------------
+   Navigasi sidebar admin
+   --------------------------------------------------------------------------- */
+.admin-nav-link {
+  position: relative;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-/* Clean Tables */
-.table-responsive {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-panel);
+.admin-nav-link:not(.is-active):not(.is-sub-active):hover {
+  background-color: var(--surface-muted) !important;
+  color: var(--text-primary) !important;
 }
 
-/* Pembungkus tabel lama (dipakai di halaman Pemasukan) */
+.admin-nav-link.is-active::before {
+  content: "";
+  position: absolute;
+  left: -0.65rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent-caramel);
+}
+
+.admin-kasir-shortcut {
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.admin-kasir-shortcut:hover {
+  background-color: var(--surface-panel-strong) !important;
+  border-color: var(--accent-border) !important;
+  transform: translateY(-1px);
+}
+
+/* ---------------------------------------------------------------------------
+   Tabel
+   --------------------------------------------------------------------------- */
+table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: rgba(255, 253, 249, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+table tbody tr:hover > td {
+  background-color: rgba(140, 74, 38, 0.045);
+}
+.table-responsive,
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  background-color: var(--surface-panel);
 }
 
 .table-responsive::-webkit-scrollbar {
@@ -380,7 +558,9 @@ select.input-field {
   border-radius: 3px;
 }
 
-/* Admin Container */
+/* ---------------------------------------------------------------------------
+   Layout helper
+   --------------------------------------------------------------------------- */
 .admin-page-container {
   padding: 2rem 2.25rem;
   max-width: 1240px;
@@ -394,7 +574,6 @@ select.input-field {
   }
 }
 
-/* Responsive Grid Helpers */
 .responsive-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -419,7 +598,6 @@ select.input-field {
   }
 }
 
-/* Filter Toolbar */
 .responsive-filter-bar {
   display: flex;
   gap: 0.75rem;
@@ -444,7 +622,6 @@ select.input-field {
   }
 }
 
-/* Responsive Pagination */
 .responsive-pagination {
   display: flex;
   justify-content: space-between;
@@ -452,7 +629,7 @@ select.input-field {
   gap: 0.5rem;
   padding: 0.85rem 1.25rem;
   border-top: 1px solid var(--border-subtle);
-  background-color: var(--surface-panel);
+  background-color: rgba(255, 255, 255, 0.3);
   flex-wrap: wrap;
 }
 
@@ -468,7 +645,7 @@ select.input-field {
   }
 }
 
-/* Mobile Safe-Area & Touch Targets */
+/* Mobile: input 16px agar tidak auto-zoom di iOS */
 @media (max-width: 768px) {
   .input-field,
   input[type="text"],
@@ -478,7 +655,7 @@ select.input-field {
   input[type="datetime-local"],
   select,
   textarea {
-    font-size: 16px !important; /* Mencegah auto-zoom pada iOS */
+    font-size: 16px !important;
   }
 }
 
@@ -499,8 +676,7 @@ select.input-field {
 }
 
 /* ========================================================================= */
-/* Mobile Responsive Overrides (Phone-first)                                */
-/* Menimpa grid & spacing inline pada layar kecil agar tidak sempit/terpotong */
+/* Mobile (phone-first): menimpa grid & spacing inline pada layar kecil       */
 /* ========================================================================= */
 @media (max-width: 640px) {
   html,
@@ -508,19 +684,16 @@ select.input-field {
     font-size: 15px;
   }
 
-  /* Grid inline 2 kolom (form modal, filter, dll.) menjadi 1 kolom */
   div[style*="grid-template-columns: 1fr 1fr"] {
     grid-template-columns: 1fr !important;
   }
 
-  /* Kartu statistik ringkas: 2 kolom agar tidak memakan layar */
   div[style*="minmax(180px"],
   div[style*="minmax(130px"] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 0.6rem !important;
   }
 
-  /* Kartu/grid auto-fit dengan minimum lebar besar dipersempit */
   div[style*="minmax(340px"],
   div[style*="minmax(300px"],
   div[style*="minmax(280px"],
@@ -528,7 +701,7 @@ select.input-field {
     grid-template-columns: 1fr !important;
   }
 
-  /* Modal: tampil sebagai bottom sheet agar mudah dijangkau jempol */
+  /* Modal tampil sebagai bottom sheet agar mudah dijangkau jempol */
   .modal-overlay {
     align-items: flex-end;
     padding: 0;
@@ -546,7 +719,6 @@ select.input-field {
     padding: 1rem;
   }
 
-  /* Area target sentuh minimal 40px untuk tombol */
   .btn-primary,
   .btn-chocolate,
   .btn-secondary,
@@ -555,13 +727,11 @@ select.input-field {
     padding: 0.6rem 0.9rem;
   }
 
-  /* Header halaman admin: judul & aksi boleh turun ke baris berikutnya */
   .admin-page-container > div[style*="justify-content: space-between"] {
     flex-wrap: wrap;
     gap: 0.75rem;
   }
 
-  /* Tabel tetap bisa di-scroll horizontal tanpa melebarkan halaman */
   .table-responsive,
   .table-wrapper,
   div:has(> table) {
@@ -572,9 +742,12 @@ select.input-field {
 }
 
 /* ========================================================================= */
-/* Print Thermal Receipt Styles                                             */
+/* Print: struk thermal                                                       */
 /* ========================================================================= */
 @media print {
+  body {
+    background: #ffffff !important;
+  }
   body * {
     visibility: hidden !important;
   }
@@ -594,18 +767,48 @@ select.input-field {
     color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
+    backdrop-filter: none !important;
     font-size: 11px !important;
     font-family: monospace, -apple-system, BlinkMacSystemFont, sans-serif !important;
   }
   .no-print,
   .modal-overlay {
     background: transparent !important;
+    backdrop-filter: none !important;
   }
   .no-print {
     display: none !important;
   }
+  /* Header tabel kembali statis & polos saat dicetak */
+  table thead th {
+    position: static !important;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  table tbody tr:hover > td {
+    background-color: transparent !important;
+  }
   @page {
     margin: 3mm;
     size: auto;
+  }
+}
+
+/* Hormati pengaturan "kurangi transparansi" di sistem */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .card,
+  .panel,
+  .modal-content,
+  .table-responsive,
+  .table-wrapper,
+  .btn-secondary,
+  .btn-danger,
+  .modal-overlay,
+  [style*="var(--surface-panel)"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgba(255, 255, 255, 0.92) !important;
   }
 }

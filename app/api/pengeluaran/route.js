@@ -32,7 +32,8 @@ export async function GET(req) {
       }
 
       if (search && search.trim()) {
-        const q = search.trim();
+        // Buang karakter yang bisa merusak sintaks filter PostgREST (koma, kurung, wildcard)
+        const q = search.trim().replace(/[(),*%"\\]/g, ' ');
         query = query.or(`no_transaksi.ilike.%${q}%,kategori.ilike.%${q}%,deskripsi.ilike.%${q}%,pj.ilike.%${q}%`);
       }
 
@@ -104,6 +105,17 @@ function nomorBerikut(awalan, daftarNomor) {
 
 export async function POST(req) {
   const data = await req.json();
+
+  // Wajib: kategori, deskripsi, penanggung jawab (PJ), nominal, dan metode pembayaran (lihat CLAUDE.md)
+  if (!String(data?.kategori || '').trim() || !String(data?.deskripsi || '').trim() || !String(data?.pj || '').trim()) {
+    return NextResponse.json({ error: 'Kategori, deskripsi, dan penanggung jawab (PJ) wajib diisi.' }, { status: 400 });
+  }
+  if (!Number.isFinite(Number(data.nominal)) || Number(data.nominal) <= 0) {
+    return NextResponse.json({ error: 'Nominal pengeluaran harus lebih dari 0.' }, { status: 400 });
+  }
+  if (!['tunai', 'qris', 'transfer'].includes(data.metode_bayar)) {
+    return NextResponse.json({ error: 'Metode pembayaran tidak valid.' }, { status: 400 });
+  }
 
   if (await isSupabaseAvailable() && supabaseAdmin) {
     try {

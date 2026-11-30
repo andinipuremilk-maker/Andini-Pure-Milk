@@ -48,6 +48,7 @@ export async function GET(req) {
             nama_produk,
             qty,
             harga_satuan,
+            harga_modal,
             subtotal
           )
         `)
@@ -69,7 +70,9 @@ export async function GET(req) {
         query = query.gte('tanggal', start).lte('tanggal', end);
       }
 
-      if (limit) {
+      // Pencarian/kategori/produk dijalankan di server aplikasi, jadi batas jumlah dipasang setelahnya
+      const adaFilterKlien = Boolean(search || (kategoriId && kategoriId !== 'ALL') || (produkId && produkId !== 'ALL'));
+      if (limit && !adaFilterKlien) {
         query = query.limit(limit);
       }
 
@@ -80,6 +83,8 @@ export async function GET(req) {
           const totalSetor = Number(t.total) || 0;
           const subtotal = t.subtotal !== undefined && t.subtotal !== null ? Number(t.subtotal) : totalSetor;
           const diskon = Number(t.diskon) || 0;
+          // Modal nyata dari harga modal tiap item (bukan estimasi)
+          const totalModal = (t.items || []).reduce((s, i) => s + (Number(i.harga_modal) || 0) * (Number(i.qty) || 0), 0);
           return {
             ...t,
             subtotal,
@@ -90,8 +95,8 @@ export async function GET(req) {
             diskon_nama: t.diskon_nama || null,
             kasir: t.kasir || (t.user_id ? 'Kasir' : 'Kasir Gerai'),
             total_setor: totalSetor,
-            total_modal: Math.round(totalSetor * 0.6),
-            total_laba: Math.round(totalSetor * 0.4),
+            total_modal: totalModal,
+            total_laba: totalSetor - totalModal,
           };
         });
 
@@ -123,7 +128,7 @@ export async function GET(req) {
           list = list.filter(t => t.items && t.items.some(item => item.produk_id === produkId));
         }
 
-        return NextResponse.json(list);
+        return NextResponse.json(limit ? list.slice(0, limit) : list);
       }
       throw error || new Error('Data transaksi kosong');
     } catch (err) {
@@ -294,20 +299,44 @@ async function getProdukMap(produkIds, useSupabase) {
   return map;
 }
 
+// Rincian -> daftar { produk_id, qty } untuk Supabase (hanya produk dengan UUID)
+const stokItems = (list) => list
+  .filter(d => isUuid(d.produk_id))
+  .map(d => ({ produk_id: d.produk_id, qty: Number(d.qty) }));
+
+// Ubah stok lewat fungsi atomik sesuaikan_stok di database (lihat supabase/fungsi_stok_atomik.sql).
+// Semua perubahan dalam satu transaksi DB: bila stok satu produk kurang, seluruhnya dibatalkan.
+async function sesuaikanStokDb(tambah, kurang) {
+  if (!tambah.length && !kurang.length) return;
+  const urut = (list) => [...list].sort((a, b) => String(a.produk_id).localeCompare(String(b.produk_id)));
+  const { error } = await supabaseAdmin.rpc('sesuaikan_stok', { p_tambah: urut(tambah), p_kurang: urut(kurang) });
+  if (error) {
+    if (String(error.message || '').includes('STOK_KURANG')) {
+      const e = new Error('Stok tidak cukup untuk salah satu produk. Periksa stok lalu coba lagi.');
+      e.code = 'STOK';
+      throw e;
+    }
+    throw error;
+  }
+}
+
 // Potong stok produk setelah transaksi selesai
 async function potongStok(details, useSupabase) {
+  if (useSupabase) return sesuaikanStokDb([], stokItems(details));
   for (const d of details) {
     if (!d.produk_id) continue;
-    if (useSupabase) {
-      if (!isUuid(d.produk_id)) continue;
-      const { data: prod } = await supabaseAdmin.from('produk').select('stok').eq('id', d.produk_id).single();
-      if (prod) {
-        await supabaseAdmin.from('produk').update({ stok: Math.max(0, (prod.stok || 0) - d.qty) }).eq('id', d.produk_id);
-      }
-    } else {
-      const prod = db.produk.find(p => p.id === d.produk_id);
-      if (prod) prod.stok = Math.max(0, (prod.stok ?? 100) - d.qty);
-    }
+    const prod = db.produk.find(p => p.id === d.produk_id);
+    if (prod) prod.stok = Math.max(0, (prod.stok ?? 100) - d.qty);
+  }
+}
+
+// Kembalikan stok (dipakai saat transaksi yang sudah selesai dibatalkan atau diubah)
+async function kembalikanStok(details, useSupabase) {
+  if (useSupabase) return sesuaikanStokDb(stokItems(details), []);
+  for (const d of details) {
+    if (!d.produk_id) continue;
+    const prod = db.produk.find(p => p.id === d.produk_id);
+    if (prod) prod.stok = (prod.stok ?? 100) + Number(d.qty);
   }
 }
 
@@ -363,7 +392,8 @@ export async function POST(req) {
   }
 
   const tanggal = transaksiData.tanggal || new Date().toISOString();
-  const kasir = transaksiData.kasir || kasirNama || sessionUser?.nama || 'Kasir Gerai';
+  // Nama kasir diambil dari sesi login (tidak bisa dipalsukan lewat body)
+  const kasir = sessionUser?.nama || transaksiData.kasir || kasirNama || 'Kasir Gerai';
   // Booth wajib agar laporan per gerai akurat (tidak ada default diam-diam)
   const booth = String(transaksiData.booth || '').trim();
   if (!booth) {
@@ -388,6 +418,10 @@ export async function POST(req) {
       diskonNilai: promo ? promo.nilai : transaksiData.diskon_nilai
     });
     if (hasil.error) return NextResponse.json({ error: hasil.error }, { status: 400 });
+    // Diskon manual (tanpa promo resmi) hanya boleh diberikan admin
+    if (!diskonId && sessionUser?.role !== 'admin' && hasil.diskon > 0) {
+      return NextResponse.json({ error: 'Diskon manual hanya dapat diberikan oleh admin. Pilih promo yang tersedia.' }, { status: 403 });
+    }
     if (status === 'selesai') {
       const stokError = cekStok(hasil.details, produkMap);
       if (stokError) return NextResponse.json({ error: stokError }, { status: 400 });
@@ -405,7 +439,14 @@ export async function POST(req) {
 
   // 1. Supabase (mode produksi) — tidak ada fallback diam-diam ke memori
   if (useSupabase) {
+    // Stok dikurangi lebih dulu secara atomik; bila penyimpanan gagal, stok dikembalikan
+    const stokKurang = status === 'selesai' ? stokItems(hasil.details) : [];
+    let stokSudahKurang = false;
     try {
+      if (stokKurang.length) {
+        await sesuaikanStokDb([], stokKurang);
+        stokSudahKurang = true;
+      }
 
       const { data: newTrx, error: trxErr } = await supabaseAdmin
         .from('transaksi')
@@ -455,8 +496,6 @@ export async function POST(req) {
         throw dtErr;
       }
 
-      if (status === 'selesai') await potongStok(detailsToInsert, true);
-
       return NextResponse.json({
         ...newTrx,
         kasir,
@@ -467,6 +506,8 @@ export async function POST(req) {
         items: insertedDetails || detailsToInsert
       });
     } catch (err) {
+      if (stokSudahKurang) await sesuaikanStokDb(stokKurang, []).catch(() => {});
+      if (err.code === 'STOK') return NextResponse.json({ error: err.message }, { status: 400 });
       return errorDatabase(err, 'Gagal menyimpan transaksi ke database.');
     }
   }
@@ -538,6 +579,7 @@ async function findTransaksi(key, useSupabase) {
 // PUT: Ubah tanggal / selesaikan pesanan pending / edit rincian transaksi
 // ============================================================================
 export async function PUT(req) {
+  let stokDiubahDb = null; // perubahan stok Supabase yang sudah diterapkan (untuk dibalik bila gagal)
   try {
     const body = await req.json();
     const { id, no_transaksi, tanggal, status, detailItems, items, transaksiData } = body;
@@ -578,8 +620,8 @@ export async function PUT(req) {
 
     // Case B: Selesaikan Transaksi Pending / Edit Qty & Harga Satuan
     const newStatus = status || transaksiData?.status || currentTx.status || 'selesai';
-    const wasPending = currentTx.status === 'pending';
     const isNowSelesai = newStatus === 'selesai';
+    const sudahDipotong = currentTx.status === 'selesai'; // stok sudah dipotong saat transaksi selesai
 
     const isAdmin = sessionUser?.role === 'admin';
     const diskonId = body.diskon_id !== undefined ? body.diskon_id : (transaksiData?.diskon_id !== undefined ? transaksiData.diskon_id : (currentTx.diskon_id || null));
@@ -597,11 +639,32 @@ export async function PUT(req) {
       diskonNilai = Number(currentTx.diskon_nilai ?? diskonNilai);
     }
 
+    // Promo dilepas tanpa nilai diskon baru: diskon di-reset
+    if (!diskonId && currentTx.diskon_id && body.diskon_nilai === undefined && transaksiData?.diskon_nilai === undefined) {
+      diskonTipe = 'nominal';
+      diskonNilai = 0;
+    }
+
     const produkMap = await getProdukMap((rawItems || []).map(i => i.produk_id), useSupabase);
     const hasil = hitungTransaksi(rawItems, produkMap, { isAdmin, diskonTipe, diskonNilai });
     if (hasil.error) return NextResponse.json({ error: hasil.error }, { status: 400 });
-    if (wasPending && isNowSelesai) {
-      const stokError = cekStok(hasil.details, produkMap);
+
+    // Diskon manual hanya boleh diberikan atau diubah admin
+    if (!isAdmin && !diskonId && hasil.diskon > 0 && (hasil.diskon !== Number(currentTx.diskon || 0) || hasil.diskonTipe !== currentTx.diskon_tipe)) {
+      return NextResponse.json({ error: 'Diskon manual hanya dapat diberikan oleh admin. Pilih promo yang tersedia.' }, { status: 403 });
+    }
+
+    if (isNowSelesai) {
+      // Stok dari rincian lama yang sudah dipotong dihitung kembali sebelum memeriksa stok baru
+      const produkAdjust = new Map();
+      produkMap.forEach((p, pid) => produkAdjust.set(pid, { ...p }));
+      if (sudahDipotong) {
+        for (const d of found.details) {
+          const p = produkAdjust.get(d.produk_id);
+          if (p) p.stok = (p.stok ?? 100) + Number(d.qty);
+        }
+      }
+      const stokError = cekStok(hasil.details, produkAdjust);
       if (stokError) return NextResponse.json({ error: stokError }, { status: 400 });
     }
 
@@ -637,9 +700,17 @@ export async function PUT(req) {
       keterangan: ((body.keterangan !== undefined ? body.keterangan : (transaksiData?.keterangan ?? currentTx.keterangan ?? '')) || '').trim(),
       tanggal: tanggal ? new Date(tanggal).toISOString() : (transaksiData?.tanggal ? new Date(transaksiData.tanggal).toISOString() : currentTx.tanggal),
       seller: body.seller || transaksiData?.seller || currentTx.seller,
-      kasir: body.kasir || transaksiData?.kasir || currentTx.kasir,
+      kasir: isAdmin ? (body.kasir || transaksiData?.kasir || currentTx.kasir) : currentTx.kasir,
       status: newStatus
     };
+
+    // Stok disesuaikan lebih dulu (atomik di database). Jika gagal, transaksi belum diubah.
+    if (useSupabase) {
+      const stokTambah = sudahDipotong ? stokItems(found.details) : [];
+      const stokKurang = isNowSelesai ? stokItems(updatedDetails) : [];
+      await sesuaikanStokDb(stokTambah, stokKurang);
+      stokDiubahDb = { tambah: stokTambah, kurang: stokKurang };
+    }
 
     if (useSupabase) {
       const { error: upErr } = await supabaseAdmin
@@ -675,7 +746,11 @@ export async function PUT(req) {
     }
 
     // Jika sebelumnya pending dan sekarang selesai, potong stok sekarang
-    if (wasPending && isNowSelesai) await potongStok(updatedDetails, useSupabase);
+    // Mode lokal: sesuaikan stok di memori (mode Supabase sudah disesuaikan di atas)
+    if (!useSupabase) {
+      if (sudahDipotong) await kembalikanStok(found.details, false);
+      if (isNowSelesai) await potongStok(updatedDetails, false);
+    }
 
     return NextResponse.json({
       ...currentTx,
@@ -686,6 +761,9 @@ export async function PUT(req) {
       items: updatedDetails
     });
   } catch (err) {
+    // Balikkan perubahan stok Supabase bila penulisan transaksi gagal setelahnya
+    if (stokDiubahDb) await sesuaikanStokDb(stokDiubahDb.kurang, stokDiubahDb.tambah).catch(() => {});
+    if (err.code === 'STOK') return NextResponse.json({ error: err.message }, { status: 400 });
     return errorDatabase(err, 'Gagal memperbarui transaksi.');
   }
 }
@@ -723,6 +801,9 @@ export async function DELETE(req) {
       db.detailTransaksi = db.detailTransaksi.filter(dt => dt.transaksi_id !== found.tx.id);
       db.transaksi = db.transaksi.filter(t => t.id !== found.tx.id);
     }
+
+    // Transaksi yang sudah selesai pernah memotong stok: kembalikan setelah penghapusan berhasil
+    if (found.tx.status === 'selesai') await kembalikanStok(found.details, useSupabase);
 
     return NextResponse.json({ success: true, message: 'Transaksi berhasil dibatalkan / dihapus' });
   } catch (err) {

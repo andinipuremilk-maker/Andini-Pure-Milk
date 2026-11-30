@@ -203,10 +203,11 @@ export default function PengeluaranPage() {
     <div className="admin-page-container">
       
       {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>Transaksi Pengeluaran</h1>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Pencatatan biaya harian, bahan baku, logistik, dan beban toko</p>
+          <span className="page-kicker">Transaksi</span>
+          <h1 className="page-title">Transaksi Pengeluaran</h1>
+          <p className="page-subtitle">Pencatatan biaya harian, bahan baku, logistik, dan beban toko</p>
         </div>
         <button 
           type="button"

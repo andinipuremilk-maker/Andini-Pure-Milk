@@ -22,6 +22,33 @@ function pesanTerkunci(user) {
   return `Akun terkunci karena terlalu banyak percobaan gagal. Coba lagi dalam ${menit} menit.`;
 }
 
+// Batas percobaan gagal per IP (mencegah satu sumber mengunci banyak akun sekaligus).
+// Catatan: disimpan di memori instance, jadi berlaku per instance server (best-effort).
+const MAKS_GAGAL_IP = 20;
+const JENDELA_IP_MS = 15 * 60 * 1000;
+const gagalPerIp = new Map();
+
+function ipTerkunci(ip) {
+  const r = gagalPerIp.get(ip);
+  if (!r) return false;
+  if (Date.now() > r.reset) {
+    gagalPerIp.delete(ip);
+    return false;
+  }
+  return r.count >= MAKS_GAGAL_IP;
+}
+
+function catatGagalIp(ip) {
+  const now = Date.now();
+  const r = gagalPerIp.get(ip);
+  if (!r || now > r.reset) gagalPerIp.set(ip, { count: 1, reset: now + JENDELA_IP_MS });
+  else r.count++;
+}
+
+function ambilIp(req) {
+  return (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+}
+
 // Hitung percobaan gagal; mengembalikan kolom yang perlu disimpan
 function catatGagal(user) {
   const gagal = (Number(user.gagal_login) || 0) + 1;
@@ -60,6 +87,10 @@ export async function POST(req) {
   try {
     const { username, password, role } = await req.json();
     const cleanUsername = username?.trim().toLowerCase();
+    const ip = ambilIp(req);
+    if (ipTerkunci(ip)) {
+      return NextResponse.json({ error: 'Terlalu banyak percobaan login dari perangkat ini. Coba lagi beberapa menit lagi.' }, { status: 429 });
+    }
 
     if (!cleanUsername || !password || !role) {
       return NextResponse.json({ error: 'Username, password, dan role wajib diisi.' }, { status: 400 });
@@ -80,6 +111,7 @@ export async function POST(req) {
       const terkunci = pesanTerkunci(user);
       if (terkunci) return NextResponse.json({ error: terkunci }, { status: 429 });
       if (!user || !verifyPassword(password, user.password)) {
+        catatGagalIp(ip);
         if (user) await supabaseAdmin.from('users').update(catatGagal(user)).eq('id', user.id);
         return NextResponse.json({ error: 'Username atau password salah.' }, { status: 401 });
       }
@@ -103,6 +135,7 @@ export async function POST(req) {
     const terkunci = pesanTerkunci(user);
     if (terkunci) return NextResponse.json({ error: terkunci }, { status: 429 });
     if (!user || !verifyPassword(password, user.password)) {
+      catatGagalIp(ip);
       if (user) Object.assign(user, catatGagal(user));
       return NextResponse.json({ error: 'Username atau password salah.' }, { status: 401 });
     }
