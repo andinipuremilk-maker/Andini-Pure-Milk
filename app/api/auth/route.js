@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { supabaseAdmin, isSupabaseAvailable } from '../../../lib/supabase';
+import { supabaseAdmin, isSupabaseAvailable, masalahKonfigurasiSupabase } from '../../../lib/supabase';
 import { db, isLocalDbEnabled } from '../../../lib/db';
 import { hashPassword, isHashed, verifyPassword } from '../../../lib/password';
 import {
@@ -127,7 +127,11 @@ export async function POST(req) {
 
     // 2. Database lokal in-memory (mode pengembangan)
     if (!isLocalDbEnabled) {
-      return NextResponse.json({ error: 'Database tidak tersedia. Periksa konfigurasi Supabase.' }, { status: 503 });
+      const masalah = masalahKonfigurasiSupabase();
+      console.error('[Auth] Konfigurasi Supabase bermasalah:', masalah.join('; '));
+      return NextResponse.json({
+        error: `Database tidak tersedia. Periksa konfigurasi Supabase${masalah.length ? ': ' + masalah.join('; ') : ''}. Setelah env diubah, lakukan Redeploy.`,
+      }, { status: 503 });
     }
     if (!db.users) db.users = [];
 
