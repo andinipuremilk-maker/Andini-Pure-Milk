@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Aplikasi Expo lama (arsip), tidak dipakai di build Next.js
+    "old_expo/**",
   ]),
 ]);
 

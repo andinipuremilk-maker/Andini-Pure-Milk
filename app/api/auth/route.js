@@ -23,12 +23,28 @@ function pesanTerkunci(user) {
 }
 
 // Batas percobaan gagal per IP (mencegah satu sumber mengunci banyak akun sekaligus).
-// Catatan: disimpan di memori instance, jadi berlaku per instance server (best-effort).
+// Mode Supabase: disimpan di tabel login_gagal_ip (supabase/batas_login_ip.sql) agar
+// berlaku di semua instance Vercel. Bila tabel belum dibuat / mode lokal, memakai
+// hitungan di memori instance (best-effort).
 const MAKS_GAGAL_IP = 20;
 const JENDELA_IP_MS = 15 * 60 * 1000;
 const gagalPerIp = new Map();
+let tabelIpTersedia = true; // dimatikan otomatis bila tabel belum dibuat
 
-function ipTerkunci(ip) {
+async function ipTerkunci(ip) {
+  if (supabaseAdmin && tabelIpTersedia) {
+    const { data, error } = await supabaseAdmin
+      .from('login_gagal_ip')
+      .select('jumlah, reset_at')
+      .eq('ip', ip)
+      .maybeSingle();
+    if (!error) {
+      if (!data || new Date(data.reset_at).getTime() < Date.now()) return false;
+      return data.jumlah >= MAKS_GAGAL_IP;
+    }
+    tabelIpTersedia = false;
+    console.warn('[Auth] Tabel login_gagal_ip belum tersedia, memakai memori server. Jalankan supabase/batas_login_ip.sql.');
+  }
   const r = gagalPerIp.get(ip);
   if (!r) return false;
   if (Date.now() > r.reset) {
@@ -38,7 +54,16 @@ function ipTerkunci(ip) {
   return r.count >= MAKS_GAGAL_IP;
 }
 
-function catatGagalIp(ip) {
+async function catatGagalIp(ip) {
+  if (supabaseAdmin && tabelIpTersedia) {
+    const { error } = await supabaseAdmin.rpc('catat_gagal_login_ip', {
+      p_ip: ip,
+      p_jendela_detik: Math.round(JENDELA_IP_MS / 1000),
+    });
+    if (!error) return;
+    tabelIpTersedia = false;
+    console.warn('[Auth] Fungsi catat_gagal_login_ip belum tersedia, memakai memori server.');
+  }
   const now = Date.now();
   const r = gagalPerIp.get(ip);
   if (!r || now > r.reset) gagalPerIp.set(ip, { count: 1, reset: now + JENDELA_IP_MS });
@@ -88,7 +113,7 @@ export async function POST(req) {
     const { username, password, role } = await req.json();
     const cleanUsername = username?.trim().toLowerCase();
     const ip = ambilIp(req);
-    if (ipTerkunci(ip)) {
+    if (await ipTerkunci(ip)) {
       return NextResponse.json({ error: 'Terlalu banyak percobaan login dari perangkat ini. Coba lagi beberapa menit lagi.' }, { status: 429 });
     }
 
@@ -111,7 +136,7 @@ export async function POST(req) {
       const terkunci = pesanTerkunci(user);
       if (terkunci) return NextResponse.json({ error: terkunci }, { status: 429 });
       if (!user || !verifyPassword(password, user.password)) {
-        catatGagalIp(ip);
+        await catatGagalIp(ip);
         if (user) await supabaseAdmin.from('users').update(catatGagal(user)).eq('id', user.id);
         return NextResponse.json({ error: 'Username atau password salah.' }, { status: 401 });
       }
@@ -139,7 +164,7 @@ export async function POST(req) {
     const terkunci = pesanTerkunci(user);
     if (terkunci) return NextResponse.json({ error: terkunci }, { status: 429 });
     if (!user || !verifyPassword(password, user.password)) {
-      catatGagalIp(ip);
+      await catatGagalIp(ip);
       if (user) Object.assign(user, catatGagal(user));
       return NextResponse.json({ error: 'Username atau password salah.' }, { status: 401 });
     }

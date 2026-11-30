@@ -87,11 +87,12 @@ export default function LaporanPage() {
       return customStart && customEnd ? `${customStart}|${customEnd}` : null;
     }
     const tglWib = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-    const today = tglWib(new Date());
+    const sekarang = new Date();
+    const today = tglWib(sekarang);
     let start = today;
     if (rangeType === 'week') {
       // 7 hari terakhir termasuk hari ini
-      start = tglWib(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000));
+      start = tglWib(new Date(sekarang.getTime() - 6 * 24 * 60 * 60 * 1000));
     } else if (rangeType === 'month') {
       start = `${today.slice(0, 7)}-01`;
     } else if (rangeType === 'year') {
@@ -2427,6 +2428,7 @@ export default function LaporanPage() {
                   borderRadius: 'var(--radius-sm)',
                   overflow: 'hidden'
                 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image */}
                   <img 
                     src={previewImg} 
                     alt="Preview Laporan PDF" 

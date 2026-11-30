@@ -67,8 +67,8 @@ export default function BoothManagementPage() {
     onConfirm: null
   });
 
-  const loadData = () => {
-    setLoading(true);
+  // Ambil data (semua setState terjadi setelah fetch selesai)
+  const ambilData = () => {
     fetch('/api/booth')
       .then(res => res.json())
       .then(data => {
@@ -82,8 +82,13 @@ export default function BoothManagementPage() {
       });
   };
 
+  const loadData = () => {
+    setLoading(true);
+    ambilData();
+  };
+
   useEffect(() => {
-    loadData();
+    ambilData();
   }, []);
 
   // Filter booths

@@ -34,6 +34,7 @@ export default function AdminLayout({ children }) {
     : pathname.startsWith('/admin/transaksi');
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
     setMounted(true);
     try {
       const userStr = localStorage.getItem('user');

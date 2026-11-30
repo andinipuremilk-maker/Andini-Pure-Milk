@@ -107,6 +107,7 @@ export default function DiskonManagementPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
     setMounted(true);
     // Role protection: only admin
     try {

@@ -1,4 +1,19 @@
+import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+
+// Font di-host sendiri oleh Next.js (tanpa request ke Google saat runtime, tanpa layout shift).
+const fontDisplay = Fraunces({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  display: 'swap',
+  variable: '--font-fraunces',
+});
+const fontBody = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-jakarta',
+});
 
 export const metadata = {
   title: 'Andini Pure Milk — Point of Sale',
@@ -22,15 +37,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        />
-      </head>
+    <html lang="id" className={`${fontDisplay.variable} ${fontBody.variable}`}>
       <body>{children}</body>
     </html>
   );

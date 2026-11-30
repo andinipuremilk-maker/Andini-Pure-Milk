@@ -202,6 +202,7 @@ export default function KasirPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
     setMounted(true);
     // Check auth (kasir & admin diperbolehkan)
     try {
@@ -1147,6 +1148,7 @@ export default function KasirPage() {
                       justifyContent: 'center'
                     }}>
                       {p.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image
                         <img
                           src={p.image_url}
                           alt={p.nama}
@@ -1371,6 +1373,7 @@ export default function KasirPage() {
                     flexShrink: 0
                   }}>
                     {item.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image
                       <img
                         src={item.image_url}
                         alt={item.nama}
@@ -2621,6 +2624,7 @@ export default function KasirPage() {
                   flexShrink: 0
                 }}>
                   {variantModalProduct.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image
                     <img
                       src={variantModalProduct.image_url}
                       alt={variantModalProduct.nama}

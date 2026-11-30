@@ -55,6 +55,7 @@ function LoginForm() {
       if (savedBooths) {
         const parsed = JSON.parse(savedBooths);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
           setBoothList(parsed);
         }
       }

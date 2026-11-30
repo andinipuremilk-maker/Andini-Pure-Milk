@@ -39,9 +39,13 @@ export default function ProdukPage() {
   const ITEMS_PER_PAGE = useResponsivePagination(5, 8, 12);
   const [currentPage, setCurrentPage] = useState(0);
 
-  useEffect(() => {
+  // Kembali ke halaman pertama saat filter berubah (disesuaikan saat render, bukan di effect)
+  const kunciFilter = `${searchQuery}|${selectedCategory}|${showArchived}`;
+  const [kunciFilterSebelumnya, setKunciFilterSebelumnya] = useState(kunciFilter);
+  if (kunciFilter !== kunciFilterSebelumnya) {
+    setKunciFilterSebelumnya(kunciFilter);
     setCurrentPage(0);
-  }, [searchQuery, selectedCategory, showArchived]);
+  }
 
   // Custom Alert / Confirm Modal
   const [confirmModal, setConfirmModal] = useState({
@@ -409,6 +413,7 @@ export default function ProdukPage() {
                           flexShrink: 0
                         }}>
                           {item.image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image
                             <img 
                               src={item.image_url} 
                               alt={item.nama} 
@@ -657,6 +662,7 @@ export default function ProdukPage() {
                 <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Foto Produk (Khusus Admin)</label>
                 {formData.image_url ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.55rem', backgroundColor: 'var(--surface-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image */}
                     <img 
                       src={formData.image_url} 
                       alt="Preview Foto" 

@@ -81,8 +81,8 @@ export default function KaryawanPage() {
     onConfirm: null
   });
 
-  const loadData = () => {
-    setLoading(true);
+  // Ambil data (semua setState terjadi setelah fetch selesai)
+  const ambilData = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.set('search', searchQuery);
     if (selectedRole !== 'ALL') params.set('role', selectedRole);
@@ -101,9 +101,23 @@ export default function KaryawanPage() {
       });
   };
 
-  useEffect(() => {
+  const loadData = () => {
+    setLoading(true);
+    ambilData();
+  };
+
+  // Filter berubah: kembali ke halaman pertama & tampilkan loading (disesuaikan saat render)
+  const kunciFilter = `${searchQuery}|${selectedRole}|${selectedStatus}`;
+  const [kunciFilterSebelumnya, setKunciFilterSebelumnya] = useState(kunciFilter);
+  if (kunciFilter !== kunciFilterSebelumnya) {
+    setKunciFilterSebelumnya(kunciFilter);
     setCurrentPage(0);
-    loadData();
+    setLoading(true);
+  }
+
+  useEffect(() => {
+    ambilData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ambilData dibuat ulang tiap render; cukup dipicu oleh filter
   }, [searchQuery, selectedRole, selectedStatus]);
 
   const openAddModal = () => {
