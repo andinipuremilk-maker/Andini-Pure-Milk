@@ -1,6 +1,29 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured, isSupabaseAvailable } from '../../../lib/supabase';
 import { db } from '../../../lib/db';
+import { getRequestUser } from '../../../lib/session';
+
+// Catat stok awal produk baru di riwayat stok (best-effort: produk tetap tersimpan
+// walau tabel riwayat_stok belum dibuat).
+async function catatStokAwal(req, produk, useSupabase) {
+  const stok = Number(produk?.stok) || 0;
+  const baris = {
+    produk_id: produk.id,
+    tipe: 'awal',
+    jumlah: stok,
+    stok_sebelum: 0,
+    stok_sesudah: stok,
+    keterangan: 'Stok awal produk baru',
+    pj: getRequestUser(req)?.nama || null,
+  };
+  if (useSupabase) {
+    const { error } = await supabaseAdmin.from('riwayat_stok').insert(baris);
+    if (error) console.warn('[Produk] Riwayat stok awal tidak tercatat:', error.message);
+    return;
+  }
+  if (!db.riwayatStok) db.riwayatStok = [];
+  db.riwayatStok.unshift({ id: `rs${Date.now()}`, created_at: new Date().toISOString(), ...baris });
+}
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -59,6 +82,7 @@ export async function POST(req) {
         .single();
 
       if (!error && newProd) {
+        await catatStokAwal(req, newProd, true);
         return NextResponse.json(newProd);
       }
       return NextResponse.json({ error: error?.message || 'Gagal menambahkan produk' }, { status: 400 });
@@ -75,6 +99,7 @@ export async function POST(req) {
     ...data
   };
   db.produk.push(newProduk);
+  await catatStokAwal(req, newProduk, false);
   return NextResponse.json(newProduk);
 }
 
@@ -86,6 +111,7 @@ export async function PUT(req) {
       const payload = { ...data };
       delete payload.id; // jangan update id
       delete payload.has_variants; // bukan kolom database (turunan dari variants)
+      delete payload.stok; // stok hanya diubah lewat /api/stok (Barang Masuk / Koreksi) agar tercatat di riwayat
 
       const { data: updated, error } = await supabaseAdmin
         .from('produk')
@@ -106,7 +132,8 @@ export async function PUT(req) {
   // Fallback
   const index = db.produk.findIndex(p => p.id === data.id);
   if (index !== -1) {
-    db.produk[index] = { ...db.produk[index], ...data };
+    const { stok: _stok, ...perubahan } = data; // stok hanya lewat /api/stok
+    db.produk[index] = { ...db.produk[index], ...perubahan };
     return NextResponse.json(db.produk[index]);
   }
   return NextResponse.json({ error: 'Not found' }, { status: 404 });

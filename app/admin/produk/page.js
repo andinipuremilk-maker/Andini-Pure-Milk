@@ -12,7 +12,9 @@ import {
   IconAlertCircle,
   IconRefresh,
   IconImage,
-  IconMilk
+  IconMilk,
+  IconPackage,
+  IconClock
 } from '../../../components/ui/icons';
 
 export default function ProdukPage() {
@@ -46,6 +48,25 @@ export default function ProdukPage() {
     setKunciFilterSebelumnya(kunciFilter);
     setCurrentPage(0);
   }
+
+  // Modal Kelola Stok (Barang Masuk / Koreksi Stok) + riwayatnya
+  const ALASAN_KOREKSI = [
+    'Hasil hitung ulang (stock opname)',
+    'Barang rusak / tumpah',
+    'Kedaluwarsa',
+    'Barang hilang',
+    'Salah input sebelumnya',
+    'Lainnya'
+  ];
+  const [stokItem, setStokItem] = useState(null);
+  const [stokTipe, setStokTipe] = useState('masuk');
+  const [stokNilai, setStokNilai] = useState('');
+  const [stokAlasan, setStokAlasan] = useState(ALASAN_KOREKSI[0]);
+  const [stokCatatan, setStokCatatan] = useState('');
+  const [stokError, setStokError] = useState('');
+  const [riwayatStok, setRiwayatStok] = useState([]);
+  const [riwayatLoading, setRiwayatLoading] = useState(false);
+  const [riwayatError, setRiwayatError] = useState('');
 
   // Custom Alert / Confirm Modal
   const [confirmModal, setConfirmModal] = useState({
@@ -155,6 +176,83 @@ export default function ProdukPage() {
       loadData();
     } catch (err) {
       alert(err.message);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const muatRiwayatStok = async (produkId) => {
+    setRiwayatLoading(true);
+    setRiwayatError('');
+    try {
+      const res = await fetch(`/api/stok?produk_id=${encodeURIComponent(produkId)}&limit=15`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal memuat riwayat stok');
+      setRiwayatStok(Array.isArray(data.riwayat) ? data.riwayat : []);
+    } catch (err) {
+      setRiwayatStok([]);
+      setRiwayatError(err.message);
+    } finally {
+      setRiwayatLoading(false);
+    }
+  };
+
+  const openStokModal = (item, tipe = 'masuk') => {
+    setStokItem(item);
+    setStokTipe(tipe);
+    setStokNilai('');
+    setStokAlasan(ALASAN_KOREKSI[0]);
+    setStokCatatan('');
+    setStokError('');
+    setRiwayatStok([]);
+    muatRiwayatStok(item.id);
+  };
+
+  const gantiTipeStok = (tipe) => {
+    setStokTipe(tipe);
+    setStokNilai('');
+    setStokError('');
+  };
+
+  const handleSaveStok = async (e) => {
+    e.preventDefault();
+    if (!stokItem) return;
+    const nilai = parseInt(stokNilai, 10);
+    if (!Number.isInteger(nilai) || nilai < 0 || (stokTipe === 'masuk' && nilai === 0)) {
+      setStokError(stokTipe === 'masuk' ? 'Isi jumlah barang masuk (minimal 1).' : 'Isi stok fisik sebenarnya (0 atau lebih).');
+      return;
+    }
+    if (stokTipe === 'koreksi' && nilai === Number(stokItem.stok ?? 0)) {
+      setStokError('Stok fisik sama dengan stok tercatat, tidak ada yang perlu dikoreksi.');
+      return;
+    }
+    const catatan = stokCatatan.trim();
+    const keterangan = stokTipe === 'koreksi'
+      ? (stokAlasan === 'Lainnya' ? catatan : [stokAlasan, catatan].filter(Boolean).join(' — '))
+      : catatan;
+    if (stokTipe === 'koreksi' && !keterangan) {
+      setStokError('Tuliskan alasan koreksi stok.');
+      return;
+    }
+
+    setProcessing(true);
+    setStokError('');
+    try {
+      const res = await fetch('/api/stok', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ produk_id: stokItem.id, tipe: stokTipe, nilai, keterangan })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan perubahan stok');
+      const stokBaru = data.riwayat?.stok_sesudah ?? nilai;
+      setProduk(prev => prev.map(p => (p.id === stokItem.id ? { ...p, stok: stokBaru } : p)));
+      setStokItem(prev => (prev ? { ...prev, stok: stokBaru } : prev));
+      setStokNilai('');
+      setStokCatatan('');
+      if (data.riwayat) setRiwayatStok(prev => [data.riwayat, ...prev]);
+    } catch (err) {
+      setStokError(err.message);
     } finally {
       setProcessing(false);
     }
@@ -494,6 +592,16 @@ export default function ProdukPage() {
                       <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
                         <button 
                           type="button"
+                          onClick={() => openStokModal(item)} 
+                          className="btn-secondary"
+                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem' }}
+                          title="Barang Masuk / Koreksi Stok"
+                        >
+                          <IconPackage size={13} />
+                          <span>Stok</span>
+                        </button>
+                        <button 
+                          type="button"
                           onClick={() => openProductModal(item)} 
                           className="btn-secondary"
                           style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem' }}
@@ -653,10 +761,30 @@ export default function ProdukPage() {
               </div>
               )}
 
+              {editItem ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.65rem 0.75rem', backgroundColor: 'var(--surface-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
+                  <div>
+                    <div style={{ fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Stok Persediaan</div>
+                    <div className="tabular" style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--text-primary)' }}>{editItem.stok ?? 0}</div>
+                    <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Ubah lewat Barang Masuk / Koreksi agar tercatat di riwayat</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '0.45rem 0.75rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                    onClick={() => { setModalVisible(false); openStokModal(editItem); }}
+                  >
+                    <IconPackage size={13} />
+                    <span>Kelola Stok</span>
+                  </button>
+                </div>
+              ) : (
               <div>
-                <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Stok Persediaan</label>
-                <input required type="number" className="input-field tabular" placeholder="100" value={formData.stok ?? ''} onChange={e => setFormData({...formData, stok: e.target.value})} />
+                <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Stok Awal</label>
+                <input required min="0" type="number" className="input-field tabular" placeholder="100" value={formData.stok ?? ''} onChange={e => setFormData({...formData, stok: e.target.value})} />
+                <p style={{ margin: '0.3rem 0 0', fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Tercatat sebagai stok awal di riwayat stok.</p>
               </div>
+              )}
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Foto Produk (Khusus Admin)</label>
@@ -742,6 +870,172 @@ export default function ProdukPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Kelola Stok: Barang Masuk / Koreksi Stok + Riwayat */}
+      {stokItem && (() => {
+        const stokSekarang = Number(stokItem.stok ?? 0);
+        const nilai = parseInt(stokNilai, 10);
+        const nilaiValid = Number.isInteger(nilai) && nilai >= 0;
+        const stokSetelah = !nilaiValid ? null : (stokTipe === 'masuk' ? stokSekarang + nilai : nilai);
+        const selisih = stokSetelah === null ? null : stokSetelah - stokSekarang;
+        const labelGaya = { display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' };
+        const labelTipe = { awal: 'Stok Awal', masuk: 'Barang Masuk', koreksi: 'Koreksi' };
+        const badgeTipe = { awal: 'badge-neutral', masuk: 'badge-success', koreksi: 'badge-warning' };
+        const formatWaktu = (iso) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return (
+        <div className="modal-overlay" style={{ zIndex: 1100 }}>
+          <div className="modal-content" style={{ maxWidth: '520px', width: '92%', padding: '1.5rem', maxHeight: '92vh', overflowY: 'auto' }}>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem', gap: '0.75rem' }}>
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>Kelola Stok</h2>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>{stokItem?.nama || '-'}{stokItem?.sku ? ` · ${stokItem.sku}` : ''}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStokItem(null)}
+                style={{ color: 'var(--text-secondary)', padding: '0.35rem', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center' }}
+                aria-label="Tutup modal"
+              >
+                <IconX size={18} />
+              </button>
+            </div>
+
+            {/* Stok saat ini */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0.9rem', backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Stok tercatat saat ini</span>
+              <span className="tabular" style={{ fontSize: '1.375rem', fontWeight: 700, color: stokSekarang <= 10 ? 'var(--status-danger)' : 'var(--text-primary)' }}>{stokSekarang}</span>
+            </div>
+
+            {/* Pilihan jenis perubahan */}
+            <div role="tablist" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', padding: '0.25rem', backgroundColor: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
+              {[
+                { id: 'masuk', judul: 'Barang Masuk', sub: 'Tambah stok dari kiriman / produksi' },
+                { id: 'koreksi', judul: 'Koreksi Stok', sub: 'Samakan dengan hitungan fisik' }
+              ].map(opsi => {
+                const aktif = stokTipe === opsi.id;
+                return (
+                  <button
+                    key={opsi.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={aktif}
+                    onClick={() => gantiTipeStok(opsi.id)}
+                    style={{
+                      padding: '0.55rem 0.6rem',
+                      borderRadius: 'var(--radius-sm)',
+                      textAlign: 'left',
+                      backgroundColor: aktif ? 'var(--surface-panel-strong, #fff)' : 'transparent',
+                      border: aktif ? '1px solid var(--accent-border)' : '1px solid transparent',
+                      boxShadow: aktif ? 'var(--shadow-sm)' : 'none',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: aktif ? 'var(--accent-primary)' : 'var(--text-primary)' }}>{opsi.judul}</div>
+                    <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>{opsi.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSaveStok} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {stokTipe === 'masuk' ? (
+                <>
+                  <div>
+                    <label style={labelGaya}>Jumlah Barang Masuk</label>
+                    <input autoFocus required min="1" type="number" inputMode="numeric" className="input-field tabular" placeholder="Contoh: 24" value={stokNilai} onChange={e => setStokNilai(e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={labelGaya}>Keterangan (Opsional)</label>
+                    <input className="input-field" maxLength={200} placeholder="Contoh: Kiriman peternakan mitra, nota #123" value={stokCatatan} onChange={e => setStokCatatan(e.target.value)} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label style={labelGaya}>Stok Fisik Sebenarnya</label>
+                    <input autoFocus required min="0" type="number" inputMode="numeric" className="input-field tabular" placeholder="Hasil hitung di rak / gudang" value={stokNilai} onChange={e => setStokNilai(e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={labelGaya}>Alasan Koreksi</label>
+                    <select className="input-field" value={stokAlasan} onChange={e => setStokAlasan(e.target.value)}>
+                      {ALASAN_KOREKSI.map(a => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={labelGaya}>{stokAlasan === 'Lainnya' ? 'Tuliskan Alasan' : 'Catatan (Opsional)'}</label>
+                    <input required={stokAlasan === 'Lainnya'} className="input-field" maxLength={200} placeholder="Contoh: 2 botol bocor saat pengiriman" value={stokCatatan} onChange={e => setStokCatatan(e.target.value)} />
+                  </div>
+                </>
+              )}
+
+              {/* Pratinjau hasil */}
+              {stokSetelah !== null && stokNilai !== '' && (
+                <div className="tabular" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', padding: '0.6rem 0.8rem', backgroundColor: 'var(--surface-subtle)', border: '1px dashed var(--border-default, var(--border-subtle))', borderRadius: 'var(--radius-md)', fontSize: '0.8125rem' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {stokSekarang} → <strong style={{ color: 'var(--text-primary)' }}>{stokSetelah}</strong>
+                  </span>
+                  <span style={{ fontWeight: 700, color: selisih > 0 ? 'var(--status-success)' : selisih < 0 ? 'var(--status-danger)' : 'var(--text-tertiary)' }}>
+                    {selisih > 0 ? `+${selisih}` : selisih}
+                  </span>
+                </div>
+              )}
+
+              {stokError && (
+                <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', padding: '0.55rem 0.7rem', backgroundColor: 'var(--status-danger-bg)', border: '1px solid var(--status-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--status-danger)', fontSize: '0.75rem', fontWeight: 600 }}>
+                  <IconAlertCircle size={14} style={{ flexShrink: 0, marginTop: '0.05rem' }} />
+                  <span>{stokError}</span>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button type="button" className="btn-secondary" style={{ flex: 1, padding: '0.65rem' }} onClick={() => setStokItem(null)} disabled={processing}>Tutup</button>
+                <button type="submit" className="btn-primary" style={{ flex: 1.4, padding: '0.65rem' }} disabled={processing}>
+                  {processing ? 'Menyimpan...' : stokTipe === 'masuk' ? 'Simpan Barang Masuk' : 'Simpan Koreksi'}
+                </button>
+              </div>
+            </form>
+
+            {/* Riwayat stok produk */}
+            <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.6875rem', fontWeight: 600, margin: '0 0 0.6rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                <IconClock size={13} />
+                <span>Riwayat Stok Terakhir</span>
+              </h3>
+              {riwayatLoading ? (
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: 0 }}>Memuat riwayat...</p>
+              ) : riwayatError ? (
+                <p style={{ fontSize: '0.75rem', color: 'var(--status-danger)', margin: 0 }}>{riwayatError}</p>
+              ) : riwayatStok.length === 0 ? (
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', margin: 0 }}>Belum ada catatan perubahan stok untuk produk ini.</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '240px', overflowY: 'auto' }}>
+                  {riwayatStok.map(r => (
+                    <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '0.55rem 0.7rem', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--surface-subtle)' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <span className={badgeTipe[r.tipe] || 'badge-neutral'} style={{ fontSize: '0.625rem' }}>{labelTipe[r.tipe] || r.tipe}</span>
+                          <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{formatWaktu(r.created_at)}{r.pj ? ` · ${r.pj}` : ''}</span>
+                        </div>
+                        {r.keterangan && (
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem', overflowWrap: 'anywhere' }}>{r.keterangan}</div>
+                        )}
+                      </div>
+                      <div className="tabular" style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: r.jumlah > 0 ? 'var(--status-success)' : r.jumlah < 0 ? 'var(--status-danger)' : 'var(--text-tertiary)' }}>
+                          {r.jumlah > 0 ? `+${r.jumlah}` : r.jumlah}
+                        </div>
+                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{r.stok_sebelum} → {r.stok_sesudah}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        );
+      })()}
 
       {/* Modal Management Kategori */}
       {categoryModalVisible && (
