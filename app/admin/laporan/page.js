@@ -1,8 +1,10 @@
 'use client';
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useEffect, useMemo, Fragment, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useResponsivePagination } from '../../../lib/useResponsivePagination';
+import { menuLaporanDariSlug } from '../../../lib/laporanMenu';
 import {
   IconDownload,
   IconCalendar,
@@ -13,8 +15,6 @@ import {
   IconBanknote,
   IconQrCode,
   IconCreditCard,
-  IconDashboard,
-  IconReceipt,
   IconMilk,
   IconSearch,
   IconTrendingUp,
@@ -48,14 +48,17 @@ function StatCard({ title, value, subtitle, highlightColor, badgeText, badgeColo
   );
 }
 
-export default function LaporanPage() {
+function LaporanContent() {
   const [stats, setStats] = useState(null);
   const [rangeType, setRangeType] = useState('month'); // 'today' | 'week' | 'month' | 'year' | 'custom'
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
 
   // Active Tab: 'overview' (Ringkasan Umum) | 'pnl' (Laporan Laba Rugi Detail) | 'products' (Analisis Laba per Produk)
-  const [activeTab, setActiveTab] = useState('overview');
+  // Dipilih lewat sub-menu Laporan di sidebar (URL: /admin/laporan?tab=ringkasan|laba-rugi|produk)
+  const searchParams = useSearchParams();
+  const menuAktif = menuLaporanDariSlug(searchParams.get('tab'));
+  const activeTab = menuAktif.tab;
 
   // Tab 3 Filter & Sorting
   const [productSearch, setProductSearch] = useState('');
@@ -779,9 +782,9 @@ export default function LaporanPage() {
       {/* Header Bar */}
       <div className="page-header">
         <div>
-          <span className="page-kicker">Keuangan</span>
-          <h1 className="page-title">Laporan Keuangan & Laba Bersih</h1>
-          <p className="page-subtitle">Rekapitulasi omset, harga pokok penjualan (HPP), beban operasional, dan laba bersih detail</p>
+          <span className="page-kicker">Laporan Keuangan</span>
+          <h1 className="page-title">{menuAktif.label}</h1>
+          <p className="page-subtitle">{menuAktif.subtitle}</p>
         </div>
         <button 
           type="button"
@@ -859,88 +862,6 @@ export default function LaporanPage() {
           )}
 
         </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '0.5rem', 
-        borderBottom: '1px solid var(--border-subtle)', 
-        marginBottom: '1.25rem', 
-        overflowX: 'auto',
-        paddingBottom: '0.25rem'
-      }}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('overview')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.65rem 1.1rem',
-            fontSize: '0.8125rem',
-            fontWeight: 600,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            backgroundColor: activeTab === 'overview' ? 'var(--surface)' : 'transparent',
-            color: activeTab === 'overview' ? 'var(--terracotta)' : 'var(--text-secondary)',
-            border: 'none',
-            borderBottom: activeTab === 'overview' ? '2.5px solid var(--terracotta)' : '2.5px solid transparent',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <IconDashboard size={16} />
-          <span>Ringkasan Umum</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('pnl')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.65rem 1.1rem',
-            fontSize: '0.8125rem',
-            fontWeight: 600,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            backgroundColor: activeTab === 'pnl' ? 'var(--surface)' : 'transparent',
-            color: activeTab === 'pnl' ? 'var(--terracotta)' : 'var(--text-secondary)',
-            border: 'none',
-            borderBottom: activeTab === 'pnl' ? '2.5px solid var(--terracotta)' : '2.5px solid transparent',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <IconReceipt size={16} />
-          <span>Laporan Laba Rugi Detail</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('products')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.65rem 1.1rem',
-            fontSize: '0.8125rem',
-            fontWeight: 600,
-            borderRadius: 'var(--radius-md) var(--radius-md) 0 0',
-            backgroundColor: activeTab === 'products' ? 'var(--surface)' : 'transparent',
-            color: activeTab === 'products' ? 'var(--terracotta)' : 'var(--text-secondary)',
-            border: 'none',
-            borderBottom: activeTab === 'products' ? '2.5px solid var(--terracotta)' : '2.5px solid transparent',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <IconMilk size={16} />
-          <span>Analisis Laba per Produk</span>
-        </button>
       </div>
 
       {isLoading || !stats ? (
@@ -2465,5 +2386,14 @@ export default function LaporanPage() {
       )}
 
     </div>
+  );
+}
+
+// useSearchParams wajib dibungkus Suspense di Next.js App Router
+export default function LaporanPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat laporan keuangan...</div>}>
+      <LaporanContent />
+    </Suspense>
   );
 }

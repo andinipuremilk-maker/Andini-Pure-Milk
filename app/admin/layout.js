@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   IconMilk,
@@ -17,14 +17,75 @@ import {
   IconX,
   IconTrendingUp,
   IconTrendingDown,
-  IconTag
+  IconTag,
+  IconDashboard as IconRingkasan,
+  IconMilk as IconProdukLaba
 } from '../../components/ui/icons';
+import { LAPORAN_MENU, menuLaporanDariSlug } from '../../lib/laporanMenu';
+
+// Ikon tiap sub-menu Laporan Keuangan
+const IKON_LAPORAN = { ringkasan: IconRingkasan, 'laba-rugi': IconReceipt, produk: IconProdukLaba };
+
+// Sub-menu Laporan Keuangan (membaca ?tab= sehingga perlu dibungkus Suspense)
+function SubmenuLaporan({ onPilih }) {
+  const searchParams = useSearchParams();
+  const aktif = menuLaporanDariSlug(searchParams.get('tab')).slug;
+  return (
+    <div style={{
+      margin: '2px 0 4px 1rem',
+      paddingLeft: '0.65rem',
+      borderLeft: '1.5px solid var(--border-subtle)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '2px'
+    }}>
+      {LAPORAN_MENU.map(m => {
+        const isAktif = aktif === m.slug;
+        const Ikon = IKON_LAPORAN[m.slug] || IconFileText;
+        return (
+          <Link
+            key={m.slug}
+            className={`admin-nav-link${isAktif ? ' is-sub-active' : ''}`}
+            href={`/admin/laporan?tab=${m.slug}`}
+            onClick={onPilih}
+            aria-current={isAktif ? 'page' : undefined}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.4rem 0.55rem',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '0.78125rem',
+              fontWeight: isAktif ? 600 : 400,
+              backgroundColor: isAktif ? 'var(--accent-subtle)' : 'transparent',
+              color: isAktif ? 'var(--accent-primary)' : 'var(--text-secondary)'
+            }}
+          >
+            <Ikon size={13} />
+            <span>{m.labelMenu || m.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [transaksiManualToggle, setTransaksiManualToggle] = useState(null);
+  const [laporanManualToggle, setLaporanManualToggle] = useState(null);
+
+  // Saat pindah halaman, buka/tutup manual dropdown direset: dropdown Transaksi &
+  // Laporan Keuangan otomatis tertutup bila user membuka menu lain, dan terbuka
+  // hanya untuk bagian yang sedang aktif. (Disesuaikan saat render, bukan di effect.)
+  const [pathnameSebelumnya, setPathnameSebelumnya] = useState(pathname);
+  if (pathname !== pathnameSebelumnya) {
+    setPathnameSebelumnya(pathname);
+    setTransaksiManualToggle(null);
+    setLaporanManualToggle(null);
+  }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminUser, setAdminUser] = useState(null);
   const [mounted, setMounted] = useState(false);
@@ -32,6 +93,8 @@ export default function AdminLayout({ children }) {
   const isTransaksiOpen = transaksiManualToggle !== null 
     ? transaksiManualToggle 
     : pathname.startsWith('/admin/transaksi');
+  const isLaporanActive = pathname.startsWith('/admin/laporan');
+  const isLaporanOpen = laporanManualToggle !== null ? laporanManualToggle : isLaporanActive;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
@@ -344,27 +407,49 @@ export default function AdminLayout({ children }) {
           <span>Manajemen Akun</span>
         </Link>
 
-        {/* Laporan */}
-        <Link
-          className={`admin-nav-link${pathname === '/admin/laporan' ? ' is-active' : ''}`}
-          href="/admin/laporan"
-          onClick={() => setMobileMenuOpen(false)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.65rem',
-            padding: '0.55rem 0.75rem',
-            borderRadius: 'var(--radius-md)',
-            fontSize: '0.8125rem',
-            fontWeight: pathname === '/admin/laporan' ? 600 : 500,
-            backgroundColor: pathname === '/admin/laporan' ? 'var(--accent-subtle)' : 'transparent',
-            color: pathname === '/admin/laporan' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            transition: 'all 0.12s ease'
-          }}
-        >
-          <IconFileText size={16} />
-          <span>Laporan Keuangan</span>
-        </Link>
+        {/* Laporan Keuangan (sub-menu: Ringkasan, Laba Rugi, Laba per Produk) */}
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isLaporanActive) {
+                setLaporanManualToggle(true);
+                if (isMobile) setMobileMenuOpen(false);
+                router.push('/admin/laporan?tab=ringkasan');
+              } else {
+                setLaporanManualToggle(!isLaporanOpen);
+              }
+            }}
+            aria-expanded={isLaporanOpen}
+            style={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '0.55rem 0.75rem',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.8125rem',
+              fontWeight: isLaporanActive ? 600 : 500,
+              backgroundColor: isLaporanActive && !isLaporanOpen ? 'var(--accent-subtle)' : 'transparent',
+              color: isLaporanActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              transition: 'all 0.12s ease'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <IconFileText size={16} />
+              <span>Laporan Keuangan</span>
+            </div>
+            <span style={{ color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center' }}>
+              {isLaporanOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+            </span>
+          </button>
+
+          {isLaporanOpen && (
+            <Suspense fallback={null}>
+              <SubmenuLaporan onPilih={() => setMobileMenuOpen(false)} />
+            </Suspense>
+          )}
+        </div>
       </nav>
 
       {/* Bottom Footer Actions */}
