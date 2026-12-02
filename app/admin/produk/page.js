@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useResponsivePagination } from '../../../lib/useResponsivePagination';
+import { DAFTAR_KEMASAN, hargaKemasan } from '../../../lib/produk';
 import {
   IconSearch,
   IconPlus,
@@ -527,8 +528,8 @@ export default function ProdukPage() {
                           <div style={{ fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>{item.nama}</span>
                             {hasPackaging && (
-                              <span className="badge-chocolate" style={{ fontSize: '0.625rem', padding: '0.05rem 0.35rem', borderRadius: 'var(--radius-sm)' }}>
-                                Botol Kecil & Besar
+                              <span className="badge-chocolate" style={{ fontSize: '0.625rem', padding: '0.05rem 0.35rem', borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', flexShrink: 0 }} title="Botol Kecil (BK) & Botol Besar (BB)">
+                                BK & BB
                               </span>
                             )}
                           </div>
@@ -558,13 +559,22 @@ export default function ProdukPage() {
 
                     {/* Harga Jual */}
                     <td className="tabular" style={{ padding: '0.75rem 0.85rem', textAlign: 'right', verticalAlign: 'middle' }}>
-                      <div style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.875rem' }}>
-                        Rp {Number(item.harga_jual || 0).toLocaleString('id-ID')}
-                      </div>
-                      {hasPackaging && (
-                        <span style={{ fontSize: '0.65rem', color: 'var(--text-tertiary)', display: 'block', marginTop: '0.1rem' }}>
-                          Status: Kecil & Besar
-                        </span>
+                      {hasPackaging ? (
+                        // Produk BK/BB: tampilkan harga jual tiap kemasan
+                        <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.2rem', alignItems: 'flex-end' }}>
+                          {DAFTAR_KEMASAN.map(k => (
+                            <div key={k.key} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }} title={k.label}>
+                              <span className="badge-neutral" style={{ fontSize: '0.6rem', padding: '0.02rem 0.3rem', fontWeight: 700 }}>{k.kode}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+                                Rp {hargaKemasan(item, k.key).harga_jual.toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
+                          Rp {Number(item.harga_jual || 0).toLocaleString('id-ID')}
+                        </div>
                       )}
                     </td>
 
@@ -719,11 +729,11 @@ export default function ProdukPage() {
                     onChange={e => setFormData({ ...formData, has_variants: e.target.checked })}
                     style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                   />
-                  <span>Miliki Pilihan Botol Kecil (250ml) & Botol Besar (1L)</span>
+                  <span>Punya Pilihan Kemasan BK (Botol Kecil 250ml) & BB (Botol Besar 1L)</span>
                 </label>
                 {formData.has_variants && (
                   <p style={{ margin: '0.35rem 0 0 1.5rem', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                    Kasir akan memunculkan pilihan status Botol Kecil & Botol Besar saat produk ini dipilih. Isi harga jual & modal untuk tiap ukuran di bawah.
+                    Kartu kasir akan menampilkan harga BK & BB, dan kasir memilih kemasannya saat menjual. Isi harga jual & modal untuk tiap kemasan di bawah.
                   </p>
                 )}
               </div>
@@ -731,19 +741,19 @@ export default function ProdukPage() {
               {formData.has_variants ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Jual Botol Kecil (Rp)</label>
+                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Harga Jual BK (Rp)</label>
                   <input required type="number" className="input-field tabular" value={formData.harga_jual_kcl ?? ''} onChange={e => setFormData({...formData, harga_jual_kcl: e.target.value})} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal Botol Kecil (Rp)</label>
+                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal BK (Rp)</label>
                   <input type="number" className="input-field tabular" value={formData.harga_modal_kcl ?? ''} onChange={e => setFormData({...formData, harga_modal_kcl: e.target.value})} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Jual Botol Besar (Rp)</label>
+                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Harga Jual BB (Rp)</label>
                   <input required type="number" className="input-field tabular" value={formData.harga_jual_bsr ?? ''} onChange={e => setFormData({...formData, harga_jual_bsr: e.target.value})} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal Botol Besar (Rp)</label>
+                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal BB (Rp)</label>
                   <input type="number" className="input-field tabular" value={formData.harga_modal_bsr ?? ''} onChange={e => setFormData({...formData, harga_modal_bsr: e.target.value})} />
                 </div>
               </div>
