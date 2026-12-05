@@ -45,3 +45,7 @@ yarn-error.*
 /ios
 /android
 .env
+
+# indeks lokal alat AI (CodeGraph / graphify)
+.codegraph/
+graphify-out/
