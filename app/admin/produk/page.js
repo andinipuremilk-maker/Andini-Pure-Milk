@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useResponsivePagination } from '../../../lib/useResponsivePagination';
-import { DAFTAR_KEMASAN, hargaKemasan } from '../../../lib/produk';
 import {
   IconSearch,
   IconPlus,
@@ -108,10 +107,6 @@ export default function ProdukPage() {
 
   const openProductModal = (item = null) => {
     setEditItem(item);
-    const hasVariants = Boolean(
-      item?.has_variants === true ||
-      (Array.isArray(item?.variants) && item.variants.length > 0)
-    );
     setFormData(
       item 
         ? { 
@@ -119,12 +114,7 @@ export default function ProdukPage() {
             harga_jual: item.harga_jual ?? '',
             harga_modal: item.harga_modal ?? '',
             stok: item.stok ?? 100,
-            image_url: item.image_url || '',
-            has_variants: hasVariants,
-            harga_jual_kcl: item.variants?.find(v => v.id === 'v_kcl')?.harga_jual ?? item.harga_jual ?? '',
-            harga_modal_kcl: item.variants?.find(v => v.id === 'v_kcl')?.harga_modal ?? item.harga_modal ?? '',
-            harga_jual_bsr: item.variants?.find(v => v.id === 'v_bsr')?.harga_jual ?? item.harga_jual ?? '',
-            harga_modal_bsr: item.variants?.find(v => v.id === 'v_bsr')?.harga_modal ?? item.harga_modal ?? ''
+            image_url: item.image_url || ''
           } 
         : { 
             nama: '', 
@@ -133,8 +123,7 @@ export default function ProdukPage() {
             harga_modal: '', 
             stok: 100, 
             kategori_id: kategori[0]?.id || '', 
-            image_url: '',
-            has_variants: false
+            image_url: ''
           }
     );
     setModalVisible(true);
@@ -145,22 +134,15 @@ export default function ProdukPage() {
     setProcessing(true);
 
     const num = (v) => parseInt(v, 10) || 0;
-    const variantsPayload = formData.has_variants
-      ? [
-          { id: 'v_kcl', nama: 'Botol Kecil (250ml)', harga_jual: num(formData.harga_jual_kcl), harga_modal: num(formData.harga_modal_kcl) },
-          { id: 'v_bsr', nama: 'Botol Besar (1 Liter)', harga_jual: num(formData.harga_jual_bsr), harga_modal: num(formData.harga_modal_bsr) }
-        ]
-      : [];
 
     const method = editItem ? 'PUT' : 'POST';
     const payload = { 
       ...formData, 
-      // Produk bervarian: harga dasar mengikuti Botol Kecil
-      harga_jual: formData.has_variants ? num(formData.harga_jual_kcl) : num(formData.harga_jual),
-      harga_modal: formData.has_variants ? num(formData.harga_modal_kcl) : num(formData.harga_modal),
+      harga_jual: num(formData.harga_jual),
+      harga_modal: num(formData.harga_modal),
       stok: parseInt(formData.stok, 10) || 0,
-      has_variants: Boolean(formData.has_variants),
-      variants: variantsPayload
+      // BK & BB kini produk tersendiri: tidak ada lagi pilihan kemasan per produk
+      variants: []
     };
 
     try {
@@ -491,7 +473,6 @@ export default function ProdukPage() {
               {paginatedData.map(item => {
                 const isArchived = item.is_active === false;
                 const catName = categoryMap[item.kategori_id];
-                const hasPackaging = Boolean(item.has_variants === true || (Array.isArray(item.variants) && item.variants.length > 0));
 
                 return (
                   <tr key={item.id} style={{ borderBottom: '1px solid var(--border-subtle)', opacity: isArchived ? 0.65 : 1, transition: 'background-color 0.15s ease' }}>
@@ -525,14 +506,7 @@ export default function ProdukPage() {
                           )}
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <span>{item.nama}</span>
-                            {hasPackaging && (
-                              <span className="badge-chocolate" style={{ fontSize: '0.625rem', padding: '0.05rem 0.35rem', borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', flexShrink: 0 }} title="Botol Kecil (BK) & Botol Besar (BB)">
-                                BK & BB
-                              </span>
-                            )}
-                          </div>
+                          <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.nama}</div>
                           {catName && (
                             <span className="badge-neutral" style={{ fontSize: '0.65rem', marginTop: '0.15rem', padding: '0.05rem 0.4rem' }}>
                               {catName}
@@ -559,23 +533,9 @@ export default function ProdukPage() {
 
                     {/* Harga Jual */}
                     <td className="tabular" style={{ padding: '0.75rem 0.85rem', textAlign: 'right', verticalAlign: 'middle' }}>
-                      {hasPackaging ? (
-                        // Produk BK/BB: tampilkan harga jual tiap kemasan
-                        <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.2rem', alignItems: 'flex-end' }}>
-                          {DAFTAR_KEMASAN.map(k => (
-                            <div key={k.key} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }} title={k.label}>
-                              <span className="badge-neutral" style={{ fontSize: '0.6rem', padding: '0.02rem 0.3rem', fontWeight: 700 }}>{k.kode}</span>
-                              <span style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
-                                Rp {hargaKemasan(item, k.key).harga_jual.toLocaleString('id-ID')}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
-                          Rp {Number(item.harga_jual || 0).toLocaleString('id-ID')}
-                        </div>
-                      )}
+                      <div style={{ fontWeight: 700, color: 'var(--terracotta)', fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
+                        Rp {Number(item.harga_jual || 0).toLocaleString('id-ID')}
+                      </div>
                     </td>
 
                     {/* Stok */}
@@ -720,44 +680,6 @@ export default function ProdukPage() {
                 </select>
               </div>
 
-              {/* Opsi Pilihan Kemasan Botol Kecil & Botol Besar (Manual oleh Admin, Tanpa Setting Harga Terpisah) */}
-              <div style={{ padding: '0.75rem', backgroundColor: 'var(--surface-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.78125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(formData.has_variants)}
-                    onChange={e => setFormData({ ...formData, has_variants: e.target.checked })}
-                    style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                  />
-                  <span>Punya Pilihan Kemasan BK (Botol Kecil 250ml) & BB (Botol Besar 1L)</span>
-                </label>
-                {formData.has_variants && (
-                  <p style={{ margin: '0.35rem 0 0 1.5rem', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                    Kartu kasir akan menampilkan harga BK & BB, dan kasir memilih kemasannya saat menjual. Isi harga jual & modal untuk tiap kemasan di bawah.
-                  </p>
-                )}
-              </div>
-
-              {formData.has_variants ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Harga Jual BK (Rp)</label>
-                  <input required type="number" className="input-field tabular" value={formData.harga_jual_kcl ?? ''} onChange={e => setFormData({...formData, harga_jual_kcl: e.target.value})} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal BK (Rp)</label>
-                  <input type="number" className="input-field tabular" value={formData.harga_modal_kcl ?? ''} onChange={e => setFormData({...formData, harga_modal_kcl: e.target.value})} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Harga Jual BB (Rp)</label>
-                  <input required type="number" className="input-field tabular" value={formData.harga_jual_bsr ?? ''} onChange={e => setFormData({...formData, harga_jual_bsr: e.target.value})} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Modal BB (Rp)</label>
-                  <input type="number" className="input-field tabular" value={formData.harga_modal_bsr ?? ''} onChange={e => setFormData({...formData, harga_modal_bsr: e.target.value})} />
-                </div>
-              </div>
-              ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Harga Jual (Rp)</label>
@@ -769,7 +691,6 @@ export default function ProdukPage() {
                   <input type="number" className="input-field tabular" placeholder="10000" value={formData.harga_modal || ''} onChange={e => setFormData({...formData, harga_modal: e.target.value})} />
                 </div>
               </div>
-              )}
 
               {editItem ? (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.65rem 0.75rem', backgroundColor: 'var(--surface-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>

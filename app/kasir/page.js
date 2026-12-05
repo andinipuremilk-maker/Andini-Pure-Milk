@@ -28,7 +28,6 @@ import {
   IconTag
 } from '../../components/ui/icons';
 import ReceiptModal from './ReceiptModal';
-import { hargaKemasan, DAFTAR_KEMASAN } from '../../lib/produk';
 
 export default function KasirPage() {
   const router = useRouter();
@@ -116,7 +115,6 @@ export default function KasirPage() {
     'Lainnya (Kustom)'
   ]);
   const [boothsList, setBoothsList] = useState([]);
-  const [variantModalProduct, setVariantModalProduct] = useState(null);
   const [showQuickAddSeller, setShowQuickAddSeller] = useState(false);
   const [quickSellerName, setQuickSellerName] = useState('');
   const [savingQuickSeller, setSavingQuickSeller] = useState(false);
@@ -259,18 +257,10 @@ export default function KasirPage() {
 
   const getOrderItemKey = (item) => item.order_item_key || `${item.produk_id}__${item.nama}`;
 
-  const hasPackagingOption = (prod) => {
-    if (!prod) return false;
-    return Boolean(
-      prod.has_variants === true ||
-      (Array.isArray(prod.variants) && prod.variants.length > 0)
-    );
-  };
-
-  const addToOrder = (product, kemasan = null) => {
-    const itemKey = kemasan ? `${product.id}__${kemasan}` : product.id;
-    const itemNama = kemasan ? `${product.nama} (${kemasan})` : product.nama;
-    const itemHarga = hargaKemasan(product, kemasan).harga_jual;
+  const addToOrder = (product) => {
+    const itemKey = product.id;
+    const itemNama = product.nama;
+    const itemHarga = Number(product.harga_jual) || 0;
 
     setOrder(prev => {
       const existing = prev.find(item => getOrderItemKey(item) === itemKey);
@@ -284,7 +274,6 @@ export default function KasirPage() {
       return [...prev, {
         order_item_key: itemKey,
         produk_id: product.id,
-        kemasan: kemasan || null,
         nama: itemNama,
         harga_satuan: itemHarga,
         qty: 1,
@@ -1106,20 +1095,13 @@ export default function KasirPage() {
               gap: '0.85rem'
             }}>
               {filteredProduk.map(p => {
-                const hasPackaging = hasPackagingOption(p);
                 const inCartItems = order.filter(item => item.produk_id === p.id);
                 const inCartQty = inCartItems.reduce((sum, item) => sum + item.qty, 0);
 
                 return (
                   <div
                     key={p.id}
-                    onClick={() => {
-                      if (hasPackaging) {
-                        setVariantModalProduct(p);
-                      } else {
-                        addToOrder(p);
-                      }
-                    }}
+                    onClick={() => addToOrder(p)}
                     className="card"
                     style={{
                       padding: 0,
@@ -1222,11 +1204,6 @@ export default function KasirPage() {
                           }}>
                             {getCategoryName(p.kategori_id)}
                           </span>
-                          {hasPackaging && (
-                            <span className="badge-neutral kasir-variant-badge" style={{ fontSize: '0.625rem', padding: '0.08rem 0.35rem', borderRadius: 'var(--radius-sm)', flexShrink: 0 }} title="Botol Kecil (BK) / Botol Besar (BB)">
-                              BK / BB
-                            </span>
-                          )}
                         </div>
                         <h3 style={{
                           fontSize: '0.8125rem',
@@ -1244,55 +1221,9 @@ export default function KasirPage() {
                       </div>
 
                       <div>
-                        {hasPackaging ? (
-                          // Pilih kemasan langsung dari kartu: BK (Botol Kecil) / BB (Botol Besar)
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem' }}>
-                            {DAFTAR_KEMASAN.map(k => {
-                              const qtyKemasan = order.find(item => item.order_item_key === `${p.id}__${k.key}`)?.qty || 0;
-                              return (
-                                <button
-                                  key={k.key}
-                                  type="button"
-                                  className="kasir-kemasan-btn"
-                                  title={`Tambah ${k.label}`}
-                                  aria-label={`Tambah ${p.nama} ${k.label}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    addToOrder(p, k.key);
-                                  }}
-                                  style={{
-                                    position: 'relative',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'flex-start',
-                                    gap: '0.05rem',
-                                    padding: '0.35rem 0.45rem',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: qtyKemasan > 0 ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                                    backgroundColor: qtyKemasan > 0 ? 'var(--accent-subtle)' : 'var(--surface-panel-strong)',
-                                    cursor: 'pointer',
-                                    textAlign: 'left',
-                                    minWidth: 0
-                                  }}
-                                >
-                                  <span style={{ fontSize: '0.625rem', fontWeight: 800, letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>{k.kode}</span>
-                                  <span className="tabular" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-primary)', whiteSpace: 'nowrap' }}>
-                                    Rp {hargaKemasan(p, k.key).harga_jual.toLocaleString('id-ID')}
-                                  </span>
-                                  {qtyKemasan > 0 && (
-                                    <span className="tabular" style={{ position: 'absolute', top: '-0.4rem', right: '-0.35rem', minWidth: '1.1rem', height: '1.1rem', padding: '0 0.25rem', borderRadius: '999px', backgroundColor: 'var(--accent-primary)', color: '#fff', fontSize: '0.625rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                      {qtyKemasan}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ) : (
                         <div className="tabular" style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
                           Rp {Number(p.harga_jual || 0).toLocaleString('id-ID')}
                         </div>
-                        )}
                         <div style={{ fontSize: '0.6875rem', color: (p.stok ?? 100) > 10 ? 'var(--text-tertiary)' : 'var(--status-warning)', marginTop: '0.15rem' }}>
                           Stok: <span className="tabular">{p.stok ?? 100}</span>
                         </div>
@@ -1433,19 +1364,9 @@ export default function KasirPage() {
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0, paddingRight: '0.35rem' }}>
-                    {(() => {
-                      // Item BK/BB: tampilkan kode kemasan sebagai label agar tidak tertukar saat nama terpotong
-                      const kemasanItem = DAFTAR_KEMASAN.find(k => k.key === item.kemasan);
-                      const namaTanpaKemasan = kemasanItem ? item.nama.replace(` (${kemasanItem.key})`, '') : item.nama;
-                      return (
-                        <h4 title={item.nama} style={{ fontSize: '0.8125rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.3rem', minWidth: 0 }}>
-                          {kemasanItem && (
-                            <span className="badge-chocolate" style={{ fontSize: '0.6rem', padding: '0.02rem 0.3rem', fontWeight: 700, flexShrink: 0 }}>{kemasanItem.kode}</span>
-                          )}
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{namaTanpaKemasan}</span>
-                        </h4>
-                      );
-                    })()}
+                    <h4 title={item.nama} style={{ fontSize: '0.8125rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {item.nama}
+                    </h4>
                     <p className="tabular" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: '0.1rem 0 0 0' }}>
                       Rp {item.harga_satuan.toLocaleString('id-ID')} &times; {item.qty} = <strong style={{ color: 'var(--text-primary)' }}>Rp {(item.qty * item.harga_satuan).toLocaleString('id-ID')}</strong>
                     </p>
@@ -1672,16 +1593,6 @@ export default function KasirPage() {
           }
           .kasir-product-photo {
             height: 96px !important;
-          }
-          .kasir-variant-badge {
-            display: none !important;
-          }
-          /* Tombol BK / BB di kartu produk: lebih ringkas di layar HP */
-          .kasir-kemasan-btn {
-            padding: 0.3rem 0.35rem !important;
-          }
-          .kasir-kemasan-btn .tabular {
-            font-size: 0.6875rem !important;
           }
         }
       `}</style>
@@ -2626,162 +2537,6 @@ export default function KasirPage() {
               </button>
             </div>
 
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL PILIH VARIAN UKURAN KEMASAN (MODEL 1: BOTOL KECIL & BESAR)          */}
-      {/* ========================================================================= */}
-      {variantModalProduct && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          backdropFilter: 'blur(3px)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 1100,
-          padding: '1rem'
-        }}>
-          <div className="panel" style={{ width: '100%', maxWidth: '420px', padding: 0, overflow: 'hidden' }}>
-            {/* Header Modal */}
-            <div style={{
-              padding: '1rem 1.25rem',
-              borderBottom: '1px solid var(--border-subtle)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: 'var(--surface-sunken)'
-            }}>
-              <div>
-                <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Pilih Ukuran Kemasan
-                </span>
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0.1rem 0 0 0', color: 'var(--text-primary)' }}>
-                  {variantModalProduct.nama}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVariantModalProduct(null)}
-                style={{ border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}
-                aria-label="Tutup"
-              >
-                <IconX size={18} />
-              </button>
-            </div>
-
-            {/* Body: Thumbnail & Varian List */}
-            <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.85rem', backgroundColor: 'var(--surface-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-                <div style={{
-                  width: '46px',
-                  height: '46px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--surface-sunken)',
-                  border: '1px solid var(--border-subtle)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}>
-                  {variantModalProduct.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- sumber gambar dinamis (URL bebas/data URL hasil upload & pratinjau PDF), tidak cocok untuk next/image
-                    <img
-                      src={variantModalProduct.image_url}
-                      alt={variantModalProduct.nama}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <IconMilk size={20} style={{ color: 'var(--text-tertiary)' }} />
-                  )}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {variantModalProduct.nama}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                    {getCategoryName(variantModalProduct.kategori_id)} &bull; Stok: <span className="tabular">{variantModalProduct.stok ?? 100}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Pilihan Opsi Status Kemasan */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Pilih Kemasan (BK / BB):
-                </span>
-                {DAFTAR_KEMASAN.map((kemasanOpt) => {
-                  const existingItem = order.find(item => item.order_item_key === `${variantModalProduct.id}__${kemasanOpt.key}`);
-                  const existingQty = existingItem ? existingItem.qty : 0;
-
-                  return (
-                    <button
-                      key={kemasanOpt.key}
-                      type="button"
-                      onClick={() => {
-                        addToOrder(variantModalProduct, kemasanOpt.key);
-                        setVariantModalProduct(null);
-                      }}
-                      className="btn-secondary"
-                      style={{
-                        padding: '0.85rem 1rem',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        borderRadius: 'var(--radius-md)',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        transition: 'all 0.12s ease',
-                        border: existingQty > 0 ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
-                        backgroundColor: existingQty > 0 ? 'var(--accent-subtle)' : 'var(--surface-panel)'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--surface-sunken)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: 'var(--terracotta)'
-                        }}>
-                          <IconMilk size={17} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            {kemasanOpt.kode} &bull; {kemasanOpt.label}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', marginTop: '0.1rem' }}>
-                            {kemasanOpt.desc} {existingQty > 0 && <span style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>&bull; {existingQty} di keranjang</span>}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="tabular" style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
-                        Rp {hargaKemasan(variantModalProduct, kemasanOpt.key).harga_jual.toLocaleString('id-ID')}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Tombol Tutup / Batal */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.25rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setVariantModalProduct(null)}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.45rem 0.85rem', fontSize: '0.78125rem' }}
-                >
-                  BATAL
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
