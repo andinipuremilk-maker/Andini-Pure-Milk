@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "supabase-keepalive": {
+      "schedule": "0 0 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/keepalive",
+      "requestMethod": "GET"
+    }
+  }
+}

@@ -18,6 +18,7 @@ const API_POLICY = {
   diskon: { GET: 'staff' },
   sellers: { GET: 'staff', POST: 'staff' }, // kasir bisa menambah mitra
   transaksi: { GET: 'staff', POST: 'staff', PUT: 'staff', DELETE: 'staff' },
+  keepalive: { GET: 'public' }, // ping terjadwal; route sendiri wajib cek CRON_SECRET
   // akun, karyawan, laporan, pengeluaran, seed => admin
 };
 
