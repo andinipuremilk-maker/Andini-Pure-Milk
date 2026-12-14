@@ -19,7 +19,7 @@ import {
   IconPrinter,
   IconLogOut,
   IconArrowRight,
-  IconShield,
+  IconArrowLeft,
   IconBanknote,
   IconQrCode,
   IconCreditCard,
@@ -40,6 +40,7 @@ export default function KasirPage() {
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [isAdminSesi, setIsAdminSesi] = useState(false); // true hanya bila sesi server ber-role admin
 
   // Modal State
   const [showPayment, setShowPayment] = useState(false);
@@ -237,6 +238,12 @@ export default function KasirPage() {
       router.push('/login?role=kasir');
       return;
     }
+
+    // Peran diambil dari sesi server (cookie bertanda tangan), bukan localStorage yang bisa diubah
+    fetch('/api/auth')
+      .then(r => (r.ok ? r.json() : null))
+      .then(sesi => setIsAdminSesi(sesi?.role === 'admin'))
+      .catch(() => setIsAdminSesi(false));
 
     Promise.all([
       fetch('/api/produk').then(r => r.json()),
@@ -911,27 +918,36 @@ export default function KasirPage() {
             )}
           </button>
 
-          {/* Shortcut ke Panel Admin jika User ber-role Admin */}
-          {mounted && currentUser?.role === 'admin' && (
+          {/* Tombol kembali ke Panel Admin: hanya untuk admin (dicek dari sesi server), tidak muncul untuk kasir */}
+          {mounted && isAdminSesi && (
             <button
               type="button"
-              onClick={() => router.push('/admin/transaksi/pemasukan')}
-              className="btn-secondary"
+              onClick={() => router.push('/admin/dashboard')}
+              className="kasir-admin-btn"
+              title="Kembali ke Panel Admin"
               style={{
-                padding: '0.45rem 0.75rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '0.45rem 0.8rem',
                 fontSize: '0.75rem',
-                fontWeight: 600,
-                color: 'var(--accent-primary)',
-                gap: '0.35rem'
+                fontWeight: 700,
+                gap: '0.35rem',
+                color: '#ffffff',
+                backgroundColor: 'var(--color-chocolate, #7c4a2d)',
+                border: '1px solid var(--color-chocolate-dark, #5a321c)',
+                borderRadius: 'var(--radius-md)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
               }}
             >
-              <IconShield size={14} />
-              <span className="kasir-btn-label">Panel Admin</span>
+              <IconArrowLeft size={14} />
+              {/* Teks tetap tampil di HP agar jelas (tidak memakai kasir-btn-label yang disembunyikan) */}
+              <span>Panel Admin</span>
             </button>
           )}
 
           {/* Tombol Kelola Diskon (Hanya muncul jika user role admin) */}
-          {mounted && currentUser?.role === 'admin' && (
+          {mounted && isAdminSesi && (
             <button
               type="button"
               onClick={() => router.push('/admin/diskon')}
