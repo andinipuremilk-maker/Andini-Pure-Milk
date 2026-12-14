@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured, isSupabaseAvailable } from '../../../lib/supabase';
 import { db } from '../../../lib/db';
 import { getRequestUser } from '../../../lib/session';
+import { simpanFotoProduk } from '../../../lib/gambarProduk';
 
 // Catat stok awal produk baru di riwayat stok (best-effort: produk tetap tersimpan
 // walau tabel riwayat_stok belum dibuat).
@@ -62,6 +63,12 @@ export async function POST(req) {
   const data = await req.json();
 
   if (await isSupabaseAvailable() && supabaseAdmin) {
+    let imageUrl;
+    try {
+      imageUrl = await simpanFotoProduk(data.image_url);
+    } catch (err) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     try {
       const payload = {
         nama: data.nama,
@@ -70,7 +77,7 @@ export async function POST(req) {
         harga_modal: Number(data.harga_modal) || 0,
         stok: Number(data.stok) || 0,
         kategori_id: data.kategori_id || null,
-        image_url: data.image_url || null,
+        image_url: imageUrl || null,
         variants: data.variants || [],
         is_active: true
       };
@@ -112,6 +119,13 @@ export async function PUT(req) {
       delete payload.id; // jangan update id
       delete payload.has_variants; // bukan kolom database (turunan dari variants)
       delete payload.stok; // stok hanya diubah lewat /api/stok (Barang Masuk / Koreksi) agar tercatat di riwayat
+      if ('image_url' in payload) {
+        try {
+          payload.image_url = await simpanFotoProduk(payload.image_url);
+        } catch (err) {
+          return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+      }
 
       const { data: updated, error } = await supabaseAdmin
         .from('produk')

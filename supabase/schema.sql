@@ -342,3 +342,13 @@ VALUES
     ('EXP-001002', 'Operasional', 'Bayar Listrik & Kebersihan Outlet', 185000, 'transfer', 'Admin Utama Andini'),
     ('EXP-001003', 'Transport & Logistik', 'Bensin Operasional Pengiriman Susu Murni', 50000, 'tunai', 'Farhan Maulana')
 ON CONFLICT (no_transaksi) DO NOTHING;
+
+-- ==============================================================================
+-- STORAGE FOTO PRODUK
+-- Foto produk disimpan sebagai file di bucket publik "produk" (bukan base64 di
+-- tabel produk) agar data produk tetap kecil dan foto bisa di-cache browser.
+-- Unggahan dilakukan server dengan service role key (lihat lib/gambarProduk.js).
+-- ==============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('produk', 'produk', true, 5242880, ARRAY['image/webp','image/jpeg','image/png','image/gif','image/avif'])
+ON CONFLICT (id) DO NOTHING;

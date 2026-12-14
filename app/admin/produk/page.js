@@ -17,6 +17,28 @@ import {
   IconClock
 } from '../../../components/ui/icons';
 
+// Kecilkan foto di browser: sisi terpanjang maks. 480px, format WEBP (± 20–60 KB).
+// Foto asli dari kamera HP bisa beberapa MB; mengirimnya utuh membuat data produk berat.
+function kecilkanFoto(file, sisiMaks = 480) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const skala = Math.min(1, sisiMaks / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * skala));
+      canvas.height = Math.max(1, Math.round(img.height * skala));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      // Safari lama tidak mendukung WEBP di canvas dan mengembalikan PNG; JPEG sebagai cadangan
+      const webp = canvas.toDataURL('image/webp', 0.8);
+      resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Foto tidak dapat dibaca')); };
+    img.src = url;
+  });
+}
+
 export default function ProdukPage() {
   const [produk, setProduk] = useState([]);
   const [kategori, setKategori] = useState([]);
@@ -758,23 +780,24 @@ export default function ProdukPage() {
                           type="file" 
                           accept="image/*" 
                           style={{ display: 'none' }} 
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
-                            if (file) {
-                              if (file.size > 2 * 1024 * 1024) {
-                                alert('Ukuran foto maksimal 2MB.');
-                                return;
-                              }
-                              const reader = new FileReader();
-                              reader.onload = (event) => {
-                                setFormData({ ...formData, image_url: event.target.result });
-                              };
-                              reader.readAsDataURL(file);
+                            if (!file) return;
+                            if (file.size > 15 * 1024 * 1024) {
+                              alert('Ukuran foto maksimal 15MB.');
+                              return;
                             }
-                          }} 
+                            try {
+                              // Kecilkan foto di browser (maks. 480px) sebelum dikirim; server menyimpannya ke Storage
+                              const kecil = await kecilkanFoto(file);
+                              setFormData(prev => ({ ...prev, image_url: kecil }));
+                            } catch {
+                              alert('Foto tidak dapat dibaca. Gunakan file JPG, PNG, atau WEBP.');
+                            }
+                          }}
                         />
                       </label>
-                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Maks. 2MB atau gunakan URL</span>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Foto otomatis dikecilkan, atau gunakan URL</span>
                     </div>
                   </div>
                 )}
