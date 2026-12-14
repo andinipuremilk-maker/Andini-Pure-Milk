@@ -96,7 +96,7 @@ export default function BoothManagementPage() {
     const matchSearch =
       b.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (b.lokasi && b.lokasi.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (b.penanggung_jawab && b.penanggung_jawab.toLowerCase().includes(searchQuery.toLowerCase()));
+      (b.bertugas || []).some(n => n.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchStatus =
       selectedStatus === 'ALL' ||
@@ -360,7 +360,8 @@ export default function BoothManagementPage() {
                       <td style={{ padding: '0.75rem 0.85rem', color: 'var(--text-secondary)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <IconUser size={13} style={{ color: 'var(--text-tertiary)' }} />
-                          <span>{item.penanggung_jawab || '-'}</span>
+                          {/* PJ otomatis: kasir yang sedang memilih booth ini */}
+                          <span>{item.bertugas?.length ? item.bertugas.join(', ') : 'Belum ada kasir bertugas'}</span>
                         </div>
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem' }}>
@@ -530,14 +531,10 @@ export default function BoothManagementPage() {
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                   PENANGGUNG JAWAB (PIC)
                 </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Siti Rahma / Tim Lapangan"
-                  value={formData.penanggung_jawab}
-                  onChange={e => setFormData({ ...formData, penanggung_jawab: e.target.value })}
-                  className="input"
-                  style={{ width: '100%', fontSize: '0.8125rem' }}
-                />
+                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Terisi otomatis dengan nama kasir yang sedang memilih booth ini di layar kasir
+                  {editItem?.bertugas?.length ? `: ${editItem.bertugas.join(', ')}.` : '. Saat ini belum ada kasir bertugas.'}
+                </p>
               </div>
 
               {/* Status Aktif */}

@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS public.users (
 -- Migrasi: penguncian login setelah 5 kali salah password
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS gagal_login INT DEFAULT 0;
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS terkunci_sampai TIMESTAMPTZ;
+-- Migrasi: booth tempat kasir sedang bertugas (penanggung jawab booth otomatis)
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS booth_aktif TEXT;
 
 CREATE TABLE IF NOT EXISTS public.kategori_produk (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

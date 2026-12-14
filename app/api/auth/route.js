@@ -9,6 +9,7 @@ import {
   verifySessionToken,
   sessionCookieOptions
 } from '../../../lib/session';
+import { setBoothAktif } from '../../../lib/boothAktif';
 
 // Penguncian akun: 5 kali salah password => terkunci 15 menit (mencegah tebak password).
 // Disimpan di data user agar berlaku di semua instance server (Vercel).
@@ -188,8 +189,10 @@ export async function GET() {
   return NextResponse.json(session);
 }
 
-// DELETE: Logout (hapus cookie sesi)
-export async function DELETE() {
+// DELETE: Logout (hapus cookie sesi + lepas status bertugas di booth)
+export async function DELETE(req) {
+  const userId = req.headers.get('x-session-id');
+  if (userId) await setBoothAktif(userId, '').catch(() => {});
   const res = NextResponse.json({ success: true });
   res.cookies.set(SESSION_COOKIE, '', { ...sessionCookieOptions(), maxAge: 0 });
   return res;

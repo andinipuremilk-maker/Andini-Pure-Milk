@@ -187,6 +187,22 @@ export default function KasirPage() {
     }
   };
 
+  // Catat booth tempat kasir bertugas (penanggung jawab booth otomatis), lalu segarkan daftar PJ
+  const laporBooth = async (booth) => {
+    try {
+      await fetch('/api/booth', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ booth: booth || '' })
+      });
+      const res = await fetch('/api/booth?active_only=true');
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) setBoothsList(data);
+    } catch (e) {
+      console.error('Gagal mencatat booth bertugas:', e);
+    }
+  };
+
   const loadDiskonList = async () => {
     try {
       const res = await fetch('/api/diskon?active_only=true');
@@ -203,6 +219,7 @@ export default function KasirPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi sekali setelah mount dari localStorage (tidak tersedia saat render server)
     setMounted(true);
     // Check auth (kasir & admin diperbolehkan)
+    let boothAwal = '';
     try {
       const userStr = localStorage.getItem('user');
       if (!userStr) {
@@ -215,6 +232,7 @@ export default function KasirPage() {
         return;
       }
       setCurrentUser(user);
+      boothAwal = user.booth || '';
     } catch (e) {
       router.push('/login?role=kasir');
       return;
@@ -244,6 +262,8 @@ export default function KasirPage() {
       if (Array.isArray(boothRes) && boothRes.length > 0) {
         setBoothsList(boothRes);
       }
+      // Booth yang dipilih saat login langsung tercatat sebagai tempat bertugas
+      if (boothAwal) laporBooth(boothAwal);
       setLoading(false);
     });
   }, [router]);
@@ -922,6 +942,7 @@ export default function KasirPage() {
                 try {
                   localStorage.setItem('user', JSON.stringify(updatedUser));
                 } catch (err) { }
+                laporBooth(newBooth);
               }}
               style={{
                 fontSize: '0.75rem',
@@ -950,6 +971,14 @@ export default function KasirPage() {
                 </>
               )}
             </select>
+            {(() => {
+              const bertugas = boothsList.find(b => b.nama === currentUser?.booth)?.bertugas || [];
+              return mounted && bertugas.length > 0 ? (
+                <span title={`Penanggung jawab: ${bertugas.join(', ')}`} style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>
+                  PJ: {bertugas.join(', ')}
+                </span>
+              ) : null;
+            })()}
           </div>
 
           <span className="badge-neutral kasir-user-badge" style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} suppressHydrationWarning>

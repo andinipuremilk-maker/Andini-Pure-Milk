@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured, isSupabaseAvailable } from '../../../lib/supabase';
 import { db } from '../../../lib/db';
+import { setBoothAktif, petaKasirBertugas } from '../../../lib/boothAktif';
+
+// Tambahkan daftar kasir yang sedang bertugas (penanggung jawab) ke tiap booth.
+// Hanya untuk pengguna yang sudah login: nama karyawan tidak ditampilkan di halaman publik.
+async function denganBertugas(req, list) {
+  if (!req.headers.get('x-session-id')) return list;
+  const peta = await petaKasirBertugas();
+  return list.map(b => ({ ...b, bertugas: peta[b.nama] || [] }));
+}
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -19,7 +28,7 @@ export async function GET(req) {
 
       const { data, error } = await query;
       if (!error && data) {
-        return NextResponse.json(data);
+        return NextResponse.json(await denganBertugas(req, data));
       }
     } catch (err) {
       console.error('Supabase GET booths error:', err);
@@ -43,7 +52,26 @@ export async function GET(req) {
     list = list.filter(b => b.is_active !== false);
   }
 
-  return NextResponse.json(list);
+  return NextResponse.json(await denganBertugas(req, list));
+}
+
+// PATCH: kasir memilih booth tempat bertugas (booth kosong = berhenti bertugas)
+export async function PATCH(req) {
+  try {
+    const userId = req.headers.get('x-session-id');
+    if (!userId) {
+      return NextResponse.json({ error: 'Sesi berakhir. Silakan login kembali.' }, { status: 401 });
+    }
+    const body = await req.json().catch(() => ({}));
+    const ok = await setBoothAktif(userId, typeof body?.booth === 'string' ? body.booth : '');
+    if (!ok) {
+      return NextResponse.json({ error: 'Gagal mencatat booth tempat bertugas.' }, { status: 500 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('PATCH booth aktif error:', err);
+    return NextResponse.json({ error: 'Gagal mencatat booth tempat bertugas.' }, { status: 500 });
+  }
 }
 
 export async function POST(req) {

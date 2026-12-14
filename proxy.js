@@ -12,7 +12,7 @@ import { db, isLocalDbEnabled } from './lib/db';
 // ============================================================================
 const API_POLICY = {
   auth: { POST: 'public', GET: 'public', DELETE: 'public', PUT: 'public' },
-  booth: { GET: 'public' }, // daftar booth tampil di halaman login
+  booth: { GET: 'public', PATCH: 'staff' }, // daftar booth tampil di halaman login; PATCH = kasir memilih booth
   produk: { GET: 'staff' },
   kategori: { GET: 'staff' },
   diskon: { GET: 'staff' },
