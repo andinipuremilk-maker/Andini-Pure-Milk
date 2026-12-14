@@ -270,7 +270,7 @@ function cekStok(details, produkMap) {
   }
   for (const [id, qty] of butuh) {
     const prod = produkMap.get(id);
-    const stok = prod.stok ?? 100;
+    const stok = prod.stok ?? 0;
     if (stok < qty) return `Stok "${prod.nama}" tidak cukup (tersisa ${stok}, diminta ${qty}).`;
   }
   return null;
@@ -323,7 +323,7 @@ async function potongStok(details, useSupabase) {
   for (const d of details) {
     if (!d.produk_id) continue;
     const prod = db.produk.find(p => p.id === d.produk_id);
-    if (prod) prod.stok = Math.max(0, (prod.stok ?? 100) - d.qty);
+    if (prod) prod.stok = Math.max(0, (prod.stok ?? 0) - d.qty);
   }
 }
 
@@ -333,7 +333,7 @@ async function kembalikanStok(details, useSupabase) {
   for (const d of details) {
     if (!d.produk_id) continue;
     const prod = db.produk.find(p => p.id === d.produk_id);
-    if (prod) prod.stok = (prod.stok ?? 100) + Number(d.qty);
+    if (prod) prod.stok = (prod.stok ?? 0) + Number(d.qty);
   }
 }
 
@@ -419,7 +419,9 @@ export async function POST(req) {
     if (!diskonId && sessionUser?.role !== 'admin' && hasil.diskon > 0) {
       return NextResponse.json({ error: 'Diskon manual hanya dapat diberikan oleh admin. Pilih promo yang tersedia.' }, { status: 403 });
     }
-    if (status === 'selesai') {
+    // Pesanan pending (ditahan) juga dicek agar barang yang stoknya habis tidak bisa dipesan;
+    // stok baru dipotong saat transaksi selesai.
+    if (status === 'selesai' || status === 'pending') {
       const stokError = cekStok(hasil.details, produkMap);
       if (stokError) return NextResponse.json({ error: stokError }, { status: 400 });
     }
@@ -651,14 +653,14 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Diskon manual hanya dapat diberikan oleh admin. Pilih promo yang tersedia.' }, { status: 403 });
     }
 
-    if (isNowSelesai) {
+    if (isNowSelesai || newStatus === 'pending') {
       // Stok dari rincian lama yang sudah dipotong dihitung kembali sebelum memeriksa stok baru
       const produkAdjust = new Map();
       produkMap.forEach((p, pid) => produkAdjust.set(pid, { ...p }));
       if (sudahDipotong) {
         for (const d of found.details) {
           const p = produkAdjust.get(d.produk_id);
-          if (p) p.stok = (p.stok ?? 100) + Number(d.qty);
+          if (p) p.stok = (p.stok ?? 0) + Number(d.qty);
         }
       }
       const stokError = cekStok(hasil.details, produkAdjust);

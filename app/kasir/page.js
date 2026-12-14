@@ -277,10 +277,25 @@ export default function KasirPage() {
 
   const getOrderItemKey = (item) => item.order_item_key || `${item.produk_id}__${item.nama}`;
 
+  // Stok tersedia sebuah produk (stok kosong/tidak tercatat dianggap 0, bukan tak terbatas)
+  const stokProduk = (produkId) => Math.max(0, Number(produk.find(p => p.id === produkId)?.stok) || 0);
+  const qtyDiKeranjang = (produkId) => order.filter(o => o.produk_id === produkId).reduce((s, o) => s + o.qty, 0);
+
   const addToOrder = (product) => {
     const itemKey = product.id;
     const itemNama = product.nama;
     const itemHarga = Number(product.harga_jual) || 0;
+
+    // Tolak bila stok habis atau qty di keranjang sudah mencapai stok
+    const stok = stokProduk(product.id);
+    if (stok <= 0) {
+      alert(`Stok "${itemNama}" habis. Tambahkan stok lewat menu Kelola Stok terlebih dahulu.`);
+      return;
+    }
+    if (qtyDiKeranjang(product.id) >= stok) {
+      alert(`Stok "${itemNama}" hanya tersisa ${stok}.`);
+      return;
+    }
 
     setOrder(prev => {
       const existing = prev.find(item => getOrderItemKey(item) === itemKey);
@@ -304,6 +319,10 @@ export default function KasirPage() {
 
   const updateQty = (item, delta) => {
     const targetKey = getOrderItemKey(item);
+    if (delta > 0 && qtyDiKeranjang(item.produk_id) + delta > stokProduk(item.produk_id)) {
+      alert(`Stok "${item.nama}" hanya tersisa ${stokProduk(item.produk_id)}.`);
+      return;
+    }
     setOrder(prev => prev.map(o => {
       if (getOrderItemKey(o) === targetKey) {
         const newQty = o.qty + delta;
@@ -626,6 +645,12 @@ export default function KasirPage() {
 
   // Pengaturan Item saat Selesaikan Transaksi Pending
   const updateEditItemQty = (index, delta) => {
+    // Pesanan pending belum memotong stok, jadi qty-nya dibatasi stok produk saat ini
+    const it = editItems[index];
+    if (delta > 0 && it && editingTx?.status === 'pending' && it.qty + delta > stokProduk(it.produk_id)) {
+      alert(`Stok "${it.nama}" hanya tersisa ${stokProduk(it.produk_id)}.`);
+      return;
+    }
     setEditItems(prev => prev.map((it, i) => {
       if (i === index) {
         const newQty = Math.max(1, it.qty + delta);
@@ -656,6 +681,10 @@ export default function KasirPage() {
     if (existingIdx >= 0) {
       updateEditItemQty(existingIdx, 1);
     } else {
+      if (editingTx?.status === 'pending' && stokProduk(prod.id) <= 0) {
+        alert(`Stok "${prod.nama}" habis.`);
+        return;
+      }
       setEditItems(prev => [...prev, {
         produk_id: prod.id,
         nama: prod.nama,
@@ -1126,18 +1155,24 @@ export default function KasirPage() {
               {filteredProduk.map(p => {
                 const inCartItems = order.filter(item => item.produk_id === p.id);
                 const inCartQty = inCartItems.reduce((sum, item) => sum + item.qty, 0);
+                const stok = Math.max(0, Number(p.stok) || 0);
+                const habis = stok <= 0;
 
                 return (
                   <div
                     key={p.id}
                     onClick={() => addToOrder(p)}
+                    aria-disabled={habis}
+                    title={habis ? 'Stok habis' : undefined}
                     className="card"
                     style={{
                       padding: 0,
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      cursor: 'pointer',
+                      cursor: habis ? 'not-allowed' : 'pointer',
+                      opacity: habis ? 0.55 : 1,
+                      filter: habis ? 'grayscale(0.6)' : 'none',
                       border: inCartQty > 0 ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
                       position: 'relative',
                       backgroundColor: inCartQty > 0 ? 'var(--accent-subtle)' : 'var(--surface-panel)',
@@ -1253,8 +1288,8 @@ export default function KasirPage() {
                         <div className="tabular" style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
                           Rp {Number(p.harga_jual || 0).toLocaleString('id-ID')}
                         </div>
-                        <div style={{ fontSize: '0.6875rem', color: (p.stok ?? 100) > 10 ? 'var(--text-tertiary)' : 'var(--status-warning)', marginTop: '0.15rem' }}>
-                          Stok: <span className="tabular">{p.stok ?? 100}</span>
+                        <div style={{ fontSize: '0.6875rem', fontWeight: habis ? 700 : 400, color: habis ? 'var(--status-danger)' : stok > 10 ? 'var(--text-tertiary)' : 'var(--status-warning)', marginTop: '0.15rem' }}>
+                          {habis ? 'Stok habis' : <>Stok: <span className="tabular">{stok}</span></>}
                         </div>
                       </div>
                     </div>
@@ -2398,8 +2433,8 @@ export default function KasirPage() {
                 >
                   <option value="">-- Tambah Produk Lain dari Katalog --</option>
                   {produk.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.nama} (Rp {p.harga_jual.toLocaleString('id-ID')})
+                    <option key={p.id} value={p.id} disabled={editingTx?.status === 'pending' && !(Number(p.stok) > 0)}>
+                      {p.nama} (Rp {Number(p.harga_jual || 0).toLocaleString('id-ID')}){Number(p.stok) > 0 ? '' : ' — stok habis'}
                     </option>
                   ))}
                 </select>
