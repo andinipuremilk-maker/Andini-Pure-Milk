@@ -65,7 +65,7 @@ export default function KaryawanPage() {
     username: '',
     password: '',
     role: 'kasir',
-    shift: 'Shift 1 (08:00 - 16:00)',
+    shift: '',
     is_active: true
   });
   const [processing, setProcessing] = useState(false);
@@ -127,7 +127,7 @@ export default function KaryawanPage() {
       username: '',
       password: '',
       role: 'kasir',
-      shift: 'Shift 1 (08:00 - 16:00)',
+      shift: '', // shift tidak dipilih di form; server mengisi 'Standar'
       is_active: true
     });
     setFormError('');
@@ -142,7 +142,7 @@ export default function KaryawanPage() {
       username: user.username,
       password: '', // Blank unless admin wants to update password
       role: user.role,
-      shift: user.shift || 'Shift 1 (08:00 - 16:00)',
+      shift: user.shift || '', // dipertahankan apa adanya saat edit
       is_active: user.is_active
     });
     setFormError('');
@@ -492,7 +492,7 @@ export default function KaryawanPage() {
                 <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>
                   {editItem ? 'Ubah Data Karyawan' : 'Tambah Karyawan Baru'}
                 </h2>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Kelola kredensial login dan jadwal kerja tim</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>Kelola kredensial login dan jabatan tim</p>
               </div>
               <button 
                 type="button"
@@ -572,20 +572,6 @@ export default function KaryawanPage() {
                   placeholder={editItem ? 'Masukkan password baru...' : 'Password login akun'}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="input-field"
-                />
-              </div>
-
-              {/* Shift Kerja */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 600, marginBottom: '0.35rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                  Shift Kerja
-                </label>
-                <input 
-                  type="text" 
-                  placeholder="Contoh: Shift 1 (08:00 - 16:00)"
-                  value={formData.shift}
-                  onChange={(e) => setFormData({ ...formData, shift: e.target.value })}
                   className="input-field"
                 />
               </div>
